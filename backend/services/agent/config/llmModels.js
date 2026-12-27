@@ -1,4 +1,4 @@
-import { ChatGroq } from "@langchain/groq"
+﻿import { ChatGroq } from "@langchain/groq"
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 
 let groq;
@@ -6,7 +6,9 @@ let gemini;
 
 const getGroq = () => {
     if (!groq) {
-        groq = new ChatGroq({ model: "llama-3.3-70b-versatile" });
+        groq = new ChatGroq({ 
+            model: "openai/gpt-oss-120b"  // Free tier model on Groq
+        });
     }
     return groq;
 };
@@ -14,7 +16,7 @@ const getGroq = () => {
 const getGemini = () => {
     if (!gemini) {
         gemini = new ChatGoogleGenerativeAI({
-            model: "gemini-2.0-flash",
+            model: "gemini-2.0-flash-exp",
             maxOutputTokens: 2048,
         });
     }
@@ -29,7 +31,8 @@ export const getModel = async (agent) => {
             return getGroq();
         case "coding":
             return getGemini();
-
+        case "router":
+            return getGroq();
         default:
             return getGroq();
     }

@@ -1,9 +1,10 @@
-import { createSlice } from "@reduxjs/toolkit";
+﻿import { createSlice } from "@reduxjs/toolkit";
 
 const conversationSlice = createSlice({
     name : "conversation",
     initialState : {
         conversations : [],
+        selectedConversation: null,
     },
     reducers : {
        setconversations : (state,action)=>{
@@ -11,10 +12,15 @@ const conversationSlice = createSlice({
        },
        addconversation : (state,action)=>{
         state.conversations.unshift(action.payload);
+       },
+       setSelectedConversation : (state,action)=>{
+        state.selectedConversation = action.payload
+       },
+       clearSelectedConversation : (state)=>{
+        state.selectedConversation = null
        }
-
     }
 })
 
-export const {setconversations,addconversation} = conversationSlice.actions
+export const {setconversations, addconversation, setSelectedConversation, clearSelectedConversation} = conversationSlice.actions
 export default conversationSlice.reducer

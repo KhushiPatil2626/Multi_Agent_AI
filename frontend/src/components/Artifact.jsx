@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { RiCloseLine, RiCodeSSlashLine, RiFileTextLine, RiImageLine, RiPresentationLine, RiDownloadLine, RiFileCopyLine } from 'react-icons/ri';
+﻿import { useState } from 'react';
+import { RiCloseLine, RiCodeSSlashLine, RiFileTextLine, RiImageLine, RiPresentationLine, RiDownloadLine, RiFileCopyLine, RiCheckLine } from 'react-icons/ri';
 import { HiOutlineSparkles } from 'react-icons/hi2';
 
 const Artifact = ({ artifact, onClose }) => {
@@ -51,9 +51,9 @@ const Artifact = ({ artifact, onClose }) => {
     <div className="flex h-full w-96 flex-col border-l border-white/10 bg-[#0A0B10]">
       
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
+      <div className="flex items-center justify-between border-b border-white/10 bg-[#0F1015]/50 px-4 py-4 backdrop-blur-sm">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600/20 to-purple-600/20 text-blue-400">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600/20 to-purple-600/20 text-blue-400 ring-1 ring-blue-500/30">
             {getIcon(artifact.type)}
           </div>
           <div>
@@ -75,13 +75,13 @@ const Artifact = ({ artifact, onClose }) => {
       {/* Content */}
       <div className="flex-1 overflow-y-auto p-4">
         {artifact.type === 'code' ? (
-          <div className="rounded-xl border border-white/10 bg-black/40 p-4">
-            <pre className="overflow-x-auto text-xs text-gray-300">
+          <div className="rounded-xl border border-white/10 bg-black/40 p-4 shadow-xl">
+            <pre className="overflow-x-auto text-xs text-gray-300 leading-relaxed">
               <code>{artifact.content}</code>
             </pre>
           </div>
         ) : artifact.type === 'image' ? (
-          <div className="overflow-hidden rounded-xl border border-white/10">
+          <div className="overflow-hidden rounded-xl border border-white/10 shadow-xl">
             <img
               src={artifact.content}
               alt={artifact.title}
@@ -90,14 +90,14 @@ const Artifact = ({ artifact, onClose }) => {
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+            <div className="rounded-xl border border-white/10 bg-[#0F1015] p-4 shadow-xl">
               <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-300">
                 {artifact.content}
               </p>
             </div>
 
             {artifact.metadata && (
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+              <div className="rounded-xl border border-white/10 bg-[#0F1015] p-3 shadow-xl">
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
                   Metadata
                 </p>
@@ -116,17 +116,26 @@ const Artifact = ({ artifact, onClose }) => {
       </div>
 
       {/* Actions */}
-      <div className="border-t border-white/10 p-3">
+      <div className="border-t border-white/10 bg-[#0F1015]/50 p-3 backdrop-blur-sm">
         <div className="flex gap-2">
           <button
             onClick={handleCopy}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm font-medium text-white transition-all hover:bg-white/[0.06]"
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm font-medium text-white transition-all hover:bg-white/[0.06] hover:border-white/20"
           >
-            <RiFileCopyLine size={18} />
-            {copied ? 'Copied!' : 'Copy'}
+            {copied ? (
+              <>
+                <RiCheckLine size={18} className="text-green-400" />
+                Copied!
+              </>
+            ) : (
+              <>
+                <RiFileCopyLine size={18} />
+                Copy
+              </>
+            )}
           </button>
           <button
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-3 py-2.5 text-sm font-medium text-white shadow-lg transition-all hover:shadow-purple-500/25"
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-3 py-2.5 text-sm font-medium text-white shadow-lg transition-all hover:shadow-purple-500/50"
           >
             <RiDownloadLine size={18} />
             Download

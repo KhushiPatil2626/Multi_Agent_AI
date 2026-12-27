@@ -6,7 +6,7 @@ import cookieParser from "cookie-parser";
 import protect from "./middleware/auth.middleware.js";
 import { getCurrentuser } from "./controllers/user.controller.js";
 import { proxyWithHeader } from "./utils/proxyWithHeader.js";
-
+import morgan from "morgan";
 dotenv.config();
 const app = express();
 app.use(cors({
@@ -16,14 +16,12 @@ app.use(cors({
 
 
 const PORT = process.env.PORT;
-
+app.use(morgan("dev"))
 app.use(cookieParser());
-
-
 app.use("/api/auth",proxy(process.env.AUTH_SERVICE_URL));
 app.use("/api/chat",protect,proxyWithHeader(process.env.CHAT_SERVICE_URL));
 app.get("/api/me",protect,getCurrentuser)
-app.get("/api/agent",protect,proxy(process.env.AGENT_SERVICE_URL))
+app.use("/api/agent", protect, proxy(process.env.AGENT_SERVICE_URL))
 app.get("/", (req, res) => {
   res.send("Gateway server is running");
 });

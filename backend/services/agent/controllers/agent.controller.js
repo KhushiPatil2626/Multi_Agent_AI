@@ -1,21 +1,44 @@
 import axios from "axios"
 import {graph} from "../graph/graph.js"
 export const agent = async (req,res)=>{
+    let stage = "saving the user message";
     try {
-        const {promt,conversationId} = req.body;
+        const {prompt,conversationId} = req.body;
+        if (!prompt?.trim() || !conversationId) {
+            return res.status(400).json({ message: "A prompt and conversationId are required." });
+        }
+
         await axios.post(`${process.env.CHAT_SERVICE}/save-message`,{
             conversationId,
             role : "user",
-            content : promt,
+            content : prompt,
         })
+        stage = "running the agent graph";
         const result = await graph.invoke({
-            promt,conversationId
+            prompt,conversationId
         });
-      const response =  result.aiResponse;
-      return res.status(200).json(response);
+      const response = result.aiResponse;
+      if (typeof response !== "string") {
+          stage = "validating the agent response";
+          throw new Error("The selected agent did not return a text response. Check whether that agent is implemented.");
+      }
+
+        stage = "saving the assistant message";
+         await axios.post(`${process.env.CHAT_SERVICE}/save-message`,{
+            conversationId,
+            role : "assistant",
+            content : response,
+        })
+      return res.status(200).json({ aiResponse: response });
 
         
     } catch (error) {
-        return res.status(500).json({message : `agent error : ${error}`});
+        console.error(`Agent request failed while ${stage}:`, error);
+        const response = { message: "Unable to generate an agent response." };
+        if (process.env.NODE_ENV !== "production") {
+            response.stage = stage;
+            response.detail = error.message;
+        }
+        return res.status(500).json(response);
     }
 }

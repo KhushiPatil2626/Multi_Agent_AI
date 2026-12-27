@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { signInWithPopup, signOut } from "firebase/auth";
 import { auth, googleProvider } from "../utils/firebase";
 import api from "../utils/axios";
@@ -7,9 +7,12 @@ import { RiRobot2Line } from "react-icons/ri";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import { useDispatch, useSelector } from "react-redux";
 import { setUserData } from "../redux/userSlice";
-import { setconversations, addconversation } from "../redux/conversationSlice";
+import { setconversations, addconversation, setSelectedConversation, clearSelectedConversation } from "../redux/conversationSlice";
+import { setMessages } from "../redux/messageSlice";
 import { createConversation } from "../features/createConversation";
 import { getConversations } from "../features/getConversation";
+import getMessages from "../features/getMessages";
+import sendMessage from "../features/sendMessage";
 import SideBar from "../components/SideBar";
 import ChatArea from "../components/ChatArea";
 import Artifact from "../components/Artifact";
@@ -17,152 +20,141 @@ import Artifact from "../components/Artifact";
 // Dashboard Component
 const Dashboard = ({ userData }) => {
     const dispatch = useDispatch();
-    const { conversations } = useSelector((state) => state.conversation);
-    const [activeConversationId, setActiveConversationId] = useState(null);
-    const [messages, setMessages] = useState([]);
+    const { conversations, selectedConversation } = useSelector((state) => state.conversation);
+    const { messages } = useSelector((state) => state.message);
     const [artifact, setArtifact] = useState(null);
     const [isLoading, setIsLoading] = useState(false);
 
-  
+    // Load conversations on mount
     useEffect(() => {
-        const loadConversations = async () => {
+        const getConv = async () => {
             const data = await getConversations();
             dispatch(setconversations(data));
-        };
-        loadConversations();
-    }, [dispatch]);
+        }
+        getConv();
+    }, [dispatch])
+
+    // Load messages when conversation changes
+    useEffect(() => {
+        const getMesg = async () => {
+            if (selectedConversation) {
+                const data = await getMessages(selectedConversation._id);
+                const formattedMessages = data.map(msg => ({
+                    role: msg.role,
+                    content: msg.content
+                })).reverse();
+                dispatch(setMessages(formattedMessages));
+            } else {
+                dispatch(setMessages([]));
+            }
+        }
+        getMesg();
+    }, [dispatch, selectedConversation]);
 
     // Create new conversation
     const handleNewChat = async () => {
-        try {
-            const newConversation = await createConversation();
-            dispatch(addconversation(newConversation));
-            setActiveConversationId(newConversation._id);
-            setMessages([]);
-            setArtifact(null);
-        } catch (error) {
-            console.error('Error creating conversation:', error);
-        }
+        const data = await createConversation();
+        dispatch(addconversation(data));
+        dispatch(setSelectedConversation(data));
+        dispatch(setMessages([]));
+        setArtifact(null);
     };
 
     // Select existing conversation
     const handleSelectConversation = async (id) => {
-        setActiveConversationId(id);
-        setMessages([]);
+        const conversation = conversations.find(c => c._id === id);
+        dispatch(setSelectedConversation(conversation));
         setArtifact(null);
-        
-       
-        try {
-            const response = await api.get(`/api/chat/get-messages/${id}`);
-            const loadedMessages = response.data.map(msg => ({
-                role: msg.role,
-                content: msg.content
-            }));
-            setMessages(loadedMessages.reverse());
-        } catch (error) {
-            console.error('Error loading messages:', error);
-        }
     };
 
     // Send message
     const handleSendMessage = async (message) => {
-       
-        if (!activeConversationId) {
-            await handleNewChat();
-            return; 
-        }
-
-        const newUserMessage = { role: 'user', content: message };
-        setMessages(prev => [...prev, newUserMessage]);
+        let conversation = selectedConversation;
+        let visibleMessages = messages;
         setIsLoading(true);
 
         try {
-            
-            await api.post('/api/chat/save-message', {
-                conversationId: activeConversationId,
-                role: 'user',
-                content: message
-            });
+            if (!conversation) {
+                conversation = await createConversation();
+                if (!conversation?._id) {
+                    throw new Error("Unable to create a conversation.");
+                }
+                dispatch(addconversation(conversation));
+                dispatch(setSelectedConversation(conversation));
+                visibleMessages = [];
+            }
 
-          
-            const response = await api.post('/api/agent', { 
+            const newUserMessage = { role: 'user', content: message };
+            visibleMessages = [...visibleMessages, newUserMessage];
+            dispatch(setMessages(visibleMessages));
+
+            const response = await sendMessage({
                 prompt: message,
-                conversationId: activeConversationId 
+                conversationId: conversation._id
             });
 
-            
             const assistantMessage = { 
                 role: 'assistant', 
-                content: response.data.aiResponse 
+                content: response.aiResponse
             };
-            setMessages(prev => [...prev, assistantMessage]);
+            visibleMessages = [...visibleMessages, assistantMessage];
+            dispatch(setMessages(visibleMessages));
 
-   
-            await api.post('/api/chat/save-message', {
-                conversationId: activeConversationId,
-                role: 'assistant',
-                content: response.data.aiResponse
-            });
-
-           
-            const currentConv = conversations.find(c => c._id === activeConversationId);
-            if (currentConv && currentConv.title === "New Chat") {
-                const title = message.substring(0, 50); // Use first 50 chars as title
+            if (conversation.title === "New Chat") {
+                const title = message.substring(0, 50);
                 await api.post('/api/chat/update-conversation', {
-                    id: activeConversationId,
+                    id: conversation._id,
                     title
                 });
-                // Refresh conversations
                 const updatedConvs = await getConversations();
                 dispatch(setconversations(updatedConvs));
+                const updatedSelected = updatedConvs.find(c => c._id === conversation._id);
+                dispatch(setSelectedConversation(updatedSelected));
             }
 
-            // If response includes an artifact
-            if (response.data.artifact) {
-                setArtifact(response.data.artifact);
+            if (response.artifact) {
+                setArtifact(response.artifact);
             }
         } catch (error) {
-            console.error('Error sending message:', error);
-            setMessages(prev => [...prev, { 
-                role: 'assistant', 
-                content: 'Sorry, I encountered an error. Please try again.' 
-            }]);
+            console.error(
+                'Error sending message:',
+                error.response?.data || error.message || error
+            );
+            const errorMessage = {
+                role: 'assistant',
+                content: 'Sorry, I encountered an error. Please try again.'
+            };
+            dispatch(setMessages([...visibleMessages, errorMessage]));
         } finally {
             setIsLoading(false);
         }
     };
 
     const handleLogout = async () => {
-        try {
-            await signOut(auth);
-            dispatch(setUserData(null));
-            dispatch(setconversations([]));
-        } catch (error) {
-            console.error('Logout error:', error);
-        }
+        await signOut(auth);
+        dispatch(setUserData(null));
+        dispatch(setconversations([]));
+        dispatch(clearSelectedConversation());
+        dispatch(setMessages([]));
     };
 
     return (
         <div className="flex h-screen bg-[#07080D] text-white">
-            {/* Sidebar */}
             <SideBar
                 conversations={conversations}
-                activeConversationId={activeConversationId}
+                activeConversationId={selectedConversation?._id}
                 onNewChat={handleNewChat}
                 onSelectConversation={handleSelectConversation}
                 onLogout={handleLogout}
+                userData={userData}
             />
-
-            {/* Chat Area */}
             <div className="flex-1">
                 <ChatArea
-                    messages={messages}
                     onSendMessage={handleSendMessage}
                     isLoading={isLoading}
+                    userData={userData}
                 />
             </div>
-
-            {/* Artifact Panel - Conditionally rendered */}
             {artifact && (
                 <Artifact
                     artifact={artifact}
@@ -213,15 +205,9 @@ const Home = () => {
         <>
             {!userData && (
                 <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#07080D] px-5 py-10 text-white">
-
-                    {/* Background Glow */}
                     <div className="pointer-events-none absolute -top-32 -left-32 h-96 w-96 rounded-full bg-purple-600/20 blur-[130px]" />
-
                     <div className="pointer-events-none absolute -right-32 -bottom-32 h-96 w-96 rounded-full bg-blue-600/20 blur-[130px]" />
-
                     <div className="pointer-events-none absolute h-80 w-80 rounded-full bg-indigo-500/10 blur-[120px]" />
-
-                    {/* Background Grid */}
                     <div
                         className="pointer-events-none absolute inset-0 opacity-[0.035]"
                         style={{
@@ -232,24 +218,15 @@ const Home = () => {
                             backgroundSize: "50px 50px",
                         }}
                     />
-
-                    {/* Login Card */}
                     <div className="relative z-10 w-full max-w-md rounded-3xl border border-white/10 bg-white/[0.04] px-7 py-12 shadow-2xl backdrop-blur-xl sm:px-10">
-
-                        {/* AgentX Logo */}
                         <div className="mb-7 flex justify-center">
                             <div className="relative">
-
                                 <div className="absolute inset-0 rounded-2xl bg-purple-500/40 blur-xl" />
-
                                 <div className="relative flex h-20 w-20 items-center justify-center rounded-2xl border border-white/20 bg-gradient-to-br from-violet-500 via-purple-600 to-blue-600 shadow-lg">
                                     <RiRobot2Line size={42} />
                                 </div>
-
                             </div>
                         </div>
-
-                        {/* Heading */}
                         <div className="text-center">
                             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
                                 Welcome to{" "}
@@ -257,26 +234,19 @@ const Home = () => {
                                     AgentX
                                 </span>
                             </h1>
-
                             <p className="mt-4 text-sm leading-relaxed text-gray-400">
                                 Your intelligent AI workspace.
                                 <br />
                                 Multiple agents. Endless possibilities.
                             </p>
                         </div>
-
-                        {/* Divider */}
                         <div className="my-8 flex items-center gap-4">
                             <div className="h-px flex-1 bg-white/10" />
-
                             <span className="text-xs font-medium uppercase tracking-widest text-gray-500">
                                 Sign in
                             </span>
-
                             <div className="h-px flex-1 bg-white/10" />
                         </div>
-
-                        {/* Google Login Button */}
                         <button
                             type="button"
                             onClick={handleGoogleLogin}
@@ -300,8 +270,6 @@ const Home = () => {
                                 </>
                             )}
                         </button>
-
-                        {/* Error Message */}
                         {error && (
                             <p
                                 role="alert"
@@ -310,25 +278,17 @@ const Home = () => {
                                 {error}
                             </p>
                         )}
-
-                        {/* Footer */}
                         <p className="mt-8 text-center text-xs leading-relaxed text-gray-500">
                             Sign in with your Google account to access
                             <br />
                             your personal AI workspace.
                         </p>
-
                     </div>
-
-                    {/* Bottom Branding */}
                     <div className="absolute bottom-5 text-center text-xs tracking-wide text-gray-500">
                         © {new Date().getFullYear()} AgentX. All rights reserved.
                     </div>
-
                 </div>
             )}
-
-            {/* After Login - Main Dashboard */}
             {userData && (
                 <Dashboard userData={userData} />
             )}
