@@ -66,10 +66,10 @@ const MessagesList = ({ isLoading = false, userData, onPromptSelect }) => {
       )}
 
       {isLoading && (
-        <div className="w-full border-b border-[#3f3f3f] bg-[#212121]">
-          <div className="mx-auto max-w-3xl px-4 py-6">
+        <div className="w-full bg-[#212121] py-6">
+          <div className="mx-auto max-w-3xl px-4">
             <div className="flex gap-4" role="status" aria-label="AgentX is thinking">
-              <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-sm bg-[#19c37d]">
+              <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#19c37d]">
                 <HiOutlineSparkles size={18} className="text-white" />
               </div>
               <div className="flex items-center gap-3">

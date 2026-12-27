@@ -1,5 +1,5 @@
-import { Children, createContext, isValidElement, useContext, useState } from 'react';
-import { RiCodeSSlashLine, RiRobot2Line } from 'react-icons/ri';
+import { Children, createContext, isValidElement, useContext, useState, useEffect } from 'react';
+import { RiCodeSSlashLine, RiRobot2Line, RiCloseLine } from 'react-icons/ri';
 import { IoCopyOutline, IoCheckmarkOutline } from 'react-icons/io5';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -76,7 +76,7 @@ const MarkdownCode = ({ className, children }) => {
   );
 };
 
-// Image component with loading state
+// Image component with skeleton loading and modal viewer
 const ImageWithLoading = ({ src, alt, onClick }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
@@ -101,8 +101,16 @@ const ImageWithLoading = ({ src, alt, onClick }) => {
   return (
     <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#3f3f3f] bg-[#171717]">
       {isLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#2f2f2f]">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#565869] border-t-[#19c37d]"></div>
+        <div className="absolute inset-0 animate-pulse bg-gradient-to-r from-[#2f2f2f] via-[#3f3f3f] to-[#2f2f2f] bg-[length:200%_100%]">
+          <style>{`
+            @keyframes shimmer {
+              0% { background-position: -200% 0; }
+              100% { background-position: 200% 0; }
+            }
+            .animate-pulse {
+              animation: shimmer 1.5s infinite;
+            }
+          `}</style>
         </div>
       )}
       <img
@@ -112,7 +120,7 @@ const ImageWithLoading = ({ src, alt, onClick }) => {
         onError={handleError}
         onClick={onClick}
         loading="lazy"
-        className={`h-full w-full cursor-pointer object-cover transition-opacity hover:opacity-90 ${
+        className={`h-full w-full cursor-pointer object-cover transition-all hover:opacity-90 hover:scale-105 ${
           isLoading ? 'opacity-0' : 'opacity-100'
         }`}
       />
@@ -120,8 +128,70 @@ const ImageWithLoading = ({ src, alt, onClick }) => {
   );
 };
 
+// Image Modal Viewer
+const ImageModal = ({ src, alt, onClose }) => {
+  useEffect(() => {
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [onClose]);
+
+  return (
+    <div 
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
+      onClick={onClose}
+    >
+      <button
+        onClick={onClose}
+        className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-[#2f2f2f] text-white transition-colors hover:bg-[#3f3f3f]"
+        aria-label="Close image"
+      >
+        <RiCloseLine size={24} />
+      </button>
+      <img
+        src={src}
+        alt={alt}
+        className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain"
+        onClick={(e) => e.stopPropagation()}
+      />
+    </div>
+  );
+};
+
+// Typing animation component
+const TypingText = ({ text }) => {
+  const [displayedText, setDisplayedText] = useState('');
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  useEffect(() => {
+    if (currentIndex < text.length) {
+      const timeout = setTimeout(() => {
+        setDisplayedText(prev => prev + text[currentIndex]);
+        setCurrentIndex(prev => prev + 1);
+      }, 3); // Very fast typing speed (3ms per character)
+      return () => clearTimeout(timeout);
+    }
+  }, [currentIndex, text]);
+
+  return displayedText;
+};
+
 const MessageBubble = ({ role, content, userData, images = [] }) => {
   const isUser = role === 'user';
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [shouldAnimate, setShouldAnimate] = useState(!isUser);
+  
+  useEffect(() => {
+    if (!isUser) {
+      // Reset animation for new messages - faster completion
+      setShouldAnimate(true);
+      const timer = setTimeout(() => setShouldAnimate(false), content.length * 3 + 50);
+      return () => clearTimeout(timer);
+    }
+  }, [content, isUser]);
+
   const imageSources = images
     .map((image) => typeof image === 'string' ? image : image?.url)
     .filter((src) => typeof src === 'string' && src.length > 0);
@@ -138,7 +208,7 @@ const MessageBubble = ({ role, content, userData, images = [] }) => {
             key={`${imageSrc}-${index}`}
             src={imageSrc}
             alt={`${isUser ? 'Uploaded' : 'Search result'} image ${index + 1}`}
-            onClick={() => window.open(imageSrc, '_blank', 'noopener,noreferrer')}
+            onClick={() => setSelectedImage({ src: imageSrc, alt: `Image ${index + 1}` })}
           />
         ))}
       </div>
@@ -146,130 +216,143 @@ const MessageBubble = ({ role, content, userData, images = [] }) => {
   );
 
   return (
-    <div className="w-full border-b border-[#3f3f3f] bg-[#212121]">
-      <div className={`mx-auto flex max-w-3xl px-4 py-6 ${isUser ? 'justify-end' : 'justify-start'}`}>
-        <div className={`flex min-w-0 items-start gap-3 ${isUser ? 'w-fit max-w-[88%] flex-row-reverse' : 'w-full'}`}>
-          <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center">
-            {isUser ? (
-              <div className="h-8 w-8 overflow-hidden rounded-full border border-[#565869]">
-                {userData?.avatar ? (
-                  <img
-                    src={userData.avatar}
-                    alt={userData.name || 'User'}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-[#5436da] text-sm font-semibold text-white">
-                    {userData?.name?.charAt(0).toUpperCase() || 'U'}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#19c37d]">
-                <RiRobot2Line size={17} className="text-white" />
-              </div>
-            )}
-          </div>
+    <>
+      {selectedImage && (
+        <ImageModal
+          src={selectedImage.src}
+          alt={selectedImage.alt}
+          onClose={() => setSelectedImage(null)}
+        />
+      )}
+      <div className="w-full bg-[#212121] py-6">
+        <div className={`mx-auto flex max-w-3xl px-4 ${isUser ? 'justify-end' : 'justify-start'}`}>
+          <div className={`flex min-w-0 items-start gap-3 ${isUser ? 'w-fit max-w-[88%] flex-row-reverse' : 'w-full'}`}>
+            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center">
+              {isUser ? (
+                <div className="h-8 w-8 overflow-hidden rounded-full border border-[#565869]">
+                  {userData?.avatar ? (
+                    <img
+                      src={userData.avatar}
+                      alt={userData.name || 'User'}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-[#5436da] text-sm font-semibold text-white">
+                      {userData?.name?.charAt(0).toUpperCase() || 'U'}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#19c37d]">
+                  <RiRobot2Line size={17} className="text-white" />
+                </div>
+              )}
+            </div>
 
-          <div className={`min-w-0 ${isUser ? 'rounded-3xl bg-[#2f2f2f] px-5 py-3.5' : 'flex-1 py-1'}`}>
-            {!isUser && (
-              <div className="mb-1.5 text-sm font-semibold text-[#ececf1]">
-                AgentX
-              </div>
-            )}
+            <div className={`min-w-0 ${isUser ? 'rounded-3xl bg-[#2f2f2f] px-5 py-3.5 shadow-sm' : 'flex-1 py-1'}`}>
+              {!isUser && (
+                <div className="mb-1.5 text-sm font-bold text-[#ececf1]">
+                  AgentX
+                </div>
+              )}
 
-            {isUser && imageGallery}
-            {isUser ? (
-              <p className="whitespace-pre-wrap break-words text-[15px] leading-7 text-[#ececf1]">
-                {String(content ?? '')}
-              </p>
-            ) : (
-              <div className="markdown-content min-w-0 text-[15px] leading-7 text-[#ececf1]">
-                <ReactMarkdown
-                  remarkPlugins={[remarkGfm]}
-                  rehypePlugins={[rehypeHighlight]}
-                  components={{
-                    code: MarkdownCode,
-                    pre({ children }) {
-                      return (
-                        <CodeBlockContext.Provider value>
-                          <CodeBlock>{children}</CodeBlock>
-                        </CodeBlockContext.Provider>
-                      );
-                    },
-                    p({ children }) {
-                      return <p className="mb-3 last:mb-0 leading-7">{children}</p>;
-                    },
-                    ul({ children }) {
-                      return <ul className="my-3 ml-6 list-disc space-y-1.5">{children}</ul>;
-                    },
-                    ol({ children }) {
-                      return <ol className="my-3 ml-6 list-decimal space-y-1.5">{children}</ol>;
-                    },
-                    li({ children }) {
-                      return <li className="pl-1 leading-7">{children}</li>;
-                    },
-                    strong({ children }) {
-                      return <strong className="font-semibold text-white">{children}</strong>;
-                    },
-                    em({ children }) {
-                      return <em className="italic">{children}</em>;
-                    },
-                    h1({ children }) {
-                      return <h1 className="mb-3 mt-6 text-2xl font-bold first:mt-0">{children}</h1>;
-                    },
-                    h2({ children }) {
-                      return <h2 className="mb-2 mt-5 text-xl font-semibold first:mt-0">{children}</h2>;
-                    },
-                    h3({ children }) {
-                      return <h3 className="mb-2 mt-4 text-lg font-semibold first:mt-0">{children}</h3>;
-                    },
-                    blockquote({ children }) {
-                      return (
-                        <blockquote className="my-4 border-l-2 border-[#19c37d] pl-4 text-[#c5c5d2]">
-                          {children}
-                        </blockquote>
-                      );
-                    },
-                    a({ children, href }) {
-                      return (
-                        <a href={href} target="_blank" rel="noopener noreferrer" className="text-[#7ab8f5] underline-offset-4 hover:underline">
-                          {children}
-                        </a>
-                      );
-                    },
-                    table({ children }) {
-                      return (
-                        <div className="my-4 overflow-x-auto">
-                          <table className="min-w-full border-collapse border border-[#3f3f3f]">
-                            {children}
-                          </table>
-                        </div>
-                      );
-                    },
-                    thead({ children }) {
-                      return <thead className="bg-[#2f2f2f]">{children}</thead>;
-                    },
-                    th({ children }) {
-                      return <th className="border border-[#3f3f3f] px-3 py-2 text-left font-semibold">{children}</th>;
-                    },
-                    td({ children }) {
-                      return <td className="border border-[#3f3f3f] px-3 py-2 align-top">{children}</td>;
-                    },
-                    hr() {
-                      return <hr className="my-5 border-[#3f3f3f]" />;
-                    },
-                  }}
-                >
+              {isUser && imageGallery}
+              {isUser ? (
+                <p className="whitespace-pre-wrap break-words text-[15px] leading-7 text-[#ececf1]">
                   {String(content ?? '')}
-                </ReactMarkdown>
-              </div>
-            )}
-            {!isUser && imageGallery}
+                </p>
+              ) : (
+                <div className="markdown-content min-w-0 text-[15px] leading-7 text-[#ececf1]">
+                  {shouldAnimate ? (
+                    <TypingText text={String(content ?? '')} />
+                  ) : (
+                    <ReactMarkdown
+                      remarkPlugins={[remarkGfm]}
+                      rehypePlugins={[rehypeHighlight]}
+                      components={{
+                        code: MarkdownCode,
+                        pre({ children }) {
+                          return (
+                            <CodeBlockContext.Provider value>
+                              <CodeBlock>{children}</CodeBlock>
+                            </CodeBlockContext.Provider>
+                          );
+                        },
+                        p({ children }) {
+                          return <p className="mb-3 last:mb-0 leading-7">{children}</p>;
+                        },
+                        ul({ children }) {
+                          return <ul className="my-3 ml-6 list-disc space-y-1.5">{children}</ul>;
+                        },
+                        ol({ children }) {
+                          return <ol className="my-3 ml-6 list-decimal space-y-1.5">{children}</ol>;
+                        },
+                        li({ children }) {
+                          return <li className="pl-1 leading-7">{children}</li>;
+                        },
+                        strong({ children }) {
+                          return <strong className="font-bold text-white">{children}</strong>;
+                        },
+                        em({ children }) {
+                          return <em className="italic">{children}</em>;
+                        },
+                        h1({ children }) {
+                          return <h1 className="mb-3 mt-6 text-2xl font-bold first:mt-0">{children}</h1>;
+                        },
+                        h2({ children }) {
+                          return <h2 className="mb-2 mt-5 text-xl font-bold first:mt-0">{children}</h2>;
+                        },
+                        h3({ children }) {
+                          return <h3 className="mb-2 mt-4 text-lg font-bold first:mt-0">{children}</h3>;
+                        },
+                        blockquote({ children }) {
+                          return (
+                            <blockquote className="my-4 border-l-2 border-[#19c37d] pl-4 text-[#c5c5d2]">
+                              {children}
+                            </blockquote>
+                          );
+                        },
+                        a({ children, href }) {
+                          return (
+                            <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#7ab8f5] underline-offset-4 hover:underline">
+                              {children}
+                            </a>
+                          );
+                        },
+                        table({ children }) {
+                          return (
+                            <div className="my-4 overflow-x-auto">
+                              <table className="min-w-full border-collapse border border-[#3f3f3f]">
+                                {children}
+                              </table>
+                            </div>
+                          );
+                        },
+                        thead({ children }) {
+                          return <thead className="bg-[#2f2f2f]">{children}</thead>;
+                        },
+                        th({ children }) {
+                          return <th className="border border-[#3f3f3f] px-3 py-2 text-left font-bold">{children}</th>;
+                        },
+                        td({ children }) {
+                          return <td className="border border-[#3f3f3f] px-3 py-2 align-top">{children}</td>;
+                        },
+                        hr() {
+                          return <hr className="my-5 border-[#3f3f3f]" />;
+                        },
+                      }}
+                    >
+                      {String(content ?? '')}
+                    </ReactMarkdown>
+                  )}
+                </div>
+              )}
+              {!isUser && imageGallery}
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 };
 

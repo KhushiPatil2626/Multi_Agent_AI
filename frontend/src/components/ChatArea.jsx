@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { RiSendPlane2Fill, RiAttachment2, RiMicLine, RiStopCircleLine, RiImageAddLine, RiCloseLine, RiSearchLine } from 'react-icons/ri';
+import { RiSendPlane2Fill, RiAttachment2, RiMicLine, RiStopCircleLine, RiImageAddLine, RiCloseLine, RiGlobalLine } from 'react-icons/ri';
 import { 
   HiOutlineSparkles, 
   HiOutlineChatBubbleLeftRight, 
@@ -13,7 +13,7 @@ import MessagesList from './MessagesList';
 const agents = [
   { id: 'auto', name: 'Auto', icon: HiOutlineSparkles, color: '#19c37d', description: 'Smart mode' },
   { id: 'chat', name: 'Chat', icon: HiOutlineChatBubbleLeftRight, color: '#3b82f6', description: 'General chat' },
-  { id: 'search', name: 'Search', icon: RiSearchLine, color: '#06b6d4', description: 'Web search and image results' },
+  { id: 'search', name: 'Search', icon: RiGlobalLine, color: '#06b6d4', description: 'Web search and image results' },
   { id: 'coding', name: 'Code', icon: HiOutlineCodeBracket, color: '#8b5cf6', description: 'Coding assistant' },
   { id: 'pdf', name: 'PDF', icon: HiOutlineDocumentText, color: '#ef4444', description: 'PDF analysis' },
   { id: 'ppt', name: 'PPT', icon: HiOutlinePresentationChartBar, color: '#f59e0b', description: 'Presentations' },
@@ -210,24 +210,32 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
           <div className="mb-3 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-[#4a5568] scrollbar-track-transparent">
             {agents.map((agent) => {
               const AgentIcon = agent.icon;
+              const isSelected = selectedAgent === agent.id;
               return (
                 <button
                   key={agent.id}
                   onClick={() => setSelectedAgent(agent.id)}
-                  className={`flex flex-shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-all ${
-                    selectedAgent === agent.id
-                      ? 'border-[#565869] bg-[#3f3f3f] text-[#ececf1] shadow-sm'
-                      : 'border-[#3f3f3f] bg-[#2f2f2f] text-[#8e8ea0] hover:border-[#565869] hover:bg-[#3f3f3f] hover:text-[#ececf1]'
+                  className={`group relative flex flex-shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-all ${
+                    isSelected
+                      ? 'border-transparent shadow-md'
+                      : 'border-[#3f3f3f] bg-[#2a2a2a] text-[#8e8ea0] hover:border-[#4a4a4a] hover:bg-[#323232]'
                   }`}
+                  style={isSelected ? { backgroundColor: agent.color + '15', borderColor: agent.color + '50' } : {}}
                   title={agent.description}
                 >
                   <AgentIcon 
-                    size={18} 
-                    style={{ color: selectedAgent === agent.id ? agent.color : '#8e8ea0' }} 
+                    size={16} 
+                    style={{ color: isSelected ? agent.color : '#8e8ea0' }}
+                    className="transition-transform group-hover:scale-110" 
                   />
-                  <span>{agent.name}</span>
-                  {selectedAgent === agent.id && (
-                    <div className="ml-1 h-1.5 w-1.5 rounded-full" style={{ backgroundColor: agent.color }} />
+                  <span style={isSelected ? { color: agent.color } : {}} className="font-semibold">
+                    {agent.name}
+                  </span>
+                  {isSelected && (
+                    <div 
+                      className="absolute -bottom-1 left-1/2 h-1 w-1/2 -translate-x-1/2 rounded-full blur-sm" 
+                      style={{ backgroundColor: agent.color }} 
+                    />
                   )}
                 </button>
               );
@@ -259,7 +267,7 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
 
           {/* Input Form */}
           <form onSubmit={handleSubmit} className="relative">
-            <div className="flex items-end gap-2 rounded-3xl border border-[#3f3f3f] bg-[#2f2f2f] p-2 shadow-lg transition-all focus-within:border-[#565869]">
+            <div className="flex items-end gap-2 rounded-2xl border border-[#3f3f3f] bg-[#2a2a2a] p-2 shadow-lg transition-all focus-within:border-[#565869] focus-within:shadow-xl">
               <input
                 type="file"
                 ref={fileInputRef}
@@ -280,21 +288,21 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
               <button
                 type="button"
                 onClick={handleFileUpload}
-                className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-[#ececf1] transition-all hover:bg-[#3f3f3f]"
+                className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-[#ececf1] transition-all hover:bg-[#3f3f3f]"
                 aria-label="Attach file"
                 title="Upload PDF/Document"
               >
-                <RiAttachment2 size={20} />
+                <RiAttachment2 size={18} />
               </button>
 
               <button
                 type="button"
                 onClick={handleImageUpload}
-                className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-[#ececf1] transition-all hover:bg-[#3f3f3f]"
+                className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-[#ececf1] transition-all hover:bg-[#3f3f3f]"
                 aria-label="Upload image"
                 title="Upload Image"
               >
-                <RiImageAddLine size={20} />
+                <RiImageAddLine size={18} />
               </button>
 
               <textarea
@@ -311,14 +319,14 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
                 }
                 aria-label="Message AgentX"
                 rows={1}
-                className="flex-1 resize-none bg-transparent px-2 py-2.5 text-[15px] text-[#ececf1] placeholder-[#8e8ea0] outline-none"
+                className="flex-1 resize-none bg-transparent px-2 py-2 text-[15px] text-[#ececf1] placeholder-[#6e6e80] outline-none"
                 style={{ maxHeight: '200px' }}
               />
 
               <button
                 type="button"
                 onClick={handleVoiceInput}
-                className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl transition-all ${
+                className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg transition-all ${
                   isRecording
                     ? 'bg-red-500 text-white animate-pulse'
                     : 'text-[#ececf1] hover:bg-[#3f3f3f]'
@@ -327,16 +335,16 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
                 title={isRecording ? 'Stop recording' : 'Voice input'}
                 aria-pressed={isRecording}
               >
-                {isRecording ? <RiStopCircleLine size={20} /> : <RiMicLine size={20} />}
+                {isRecording ? <RiStopCircleLine size={18} /> : <RiMicLine size={18} />}
               </button>
 
               <button
                 type="submit"
                 disabled={(!input.trim() && selectedImages.length === 0) || isLoading}
-                className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-[#ececf1] text-[#2f2f2f] shadow-md transition-all hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[#19c37d] text-white shadow-md transition-all hover:bg-[#17b071] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#19c37d]"
                 aria-label="Send message"
               >
-                {isLoading ? <RiStopCircleLine size={20} /> : <RiSendPlane2Fill size={18} />}
+                {isLoading ? <RiStopCircleLine size={16} /> : <RiSendPlane2Fill size={16} />}
               </button>
             </div>
 
@@ -345,7 +353,7 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
                 {voiceError}
               </p>
             )}
-            <p className="mt-2 text-center text-xs text-[#8e8ea0]">
+            <p className="mt-2 text-center text-xs text-[#6e6e80]">
               {selectedImages.length > 0 && (
                 <span className="text-[#ec4899]">
                   {selectedImages.length} image{selectedImages.length > 1 ? 's' : ''} selected • 
