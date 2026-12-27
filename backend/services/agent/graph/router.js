@@ -1,6 +1,19 @@
 import { getModel } from "../config/llmModels.js";
 
+const supportedAgents = new Set(["chat", "search", "coding", "pdf", "ppt", "vision"]);
+
 export const router = async (state) => {
+    const requestedAgent = state.agent?.trim().toLowerCase();
+    if (requestedAgent && requestedAgent !== "auto") {
+        if (!supportedAgents.has(requestedAgent)) {
+            throw new Error(`Unsupported agent selection: ${requestedAgent}`);
+        }
+        return {
+            ...state,
+            agent: requestedAgent
+        }
+    }
+
     const llm = await getModel("router")
     const prompt = `
 You are an intelligent agent router for AgentX.
@@ -37,11 +50,11 @@ vision
 User prompt: ${state.prompt}
 `;
 
-const response = await llm.invoke(prompt);
-console.log(response);
+    const response = await llm.invoke(prompt);
 
-return  {
-    ...state,
-    agent:response.content.trim().toLowerCase(),
-}
+
+    return {
+        ...state,
+        agent: response.content.trim().toLowerCase(),
+    }
 }

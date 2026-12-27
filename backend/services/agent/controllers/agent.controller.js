@@ -5,10 +5,14 @@ import redis from "../../../shared/redis/redis.js";
 export const agent = async (req, res) => {
     let stage = "saving the user message";
     try {
-        const { prompt, conversationId } = req.body;
+        const { prompt, conversationId, agent = "auto" } = req.body;
        
         if (!prompt?.trim() || !conversationId) {
             return res.status(400).json({ message: "A prompt and conversationId are required." });
+        }
+        const supportedAgents = new Set(["auto", "chat", "search", "coding", "pdf", "ppt", "vision"]);
+        if (!supportedAgents.has(agent)) {
+            return res.status(400).json({ message: "The selected agent is not supported." });
         }
 
         stage = "updating the user message cache";
@@ -23,7 +27,9 @@ export const agent = async (req, res) => {
 
         stage = "running the agent graph";
         const result = await graph.invoke({
-            prompt, conversationId
+            prompt,
+            conversationId,
+            agent,
         });
         const response = result.aiResponse;
         if (typeof response !== "string") {

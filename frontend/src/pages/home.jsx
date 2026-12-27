@@ -68,7 +68,7 @@ const Dashboard = ({ userData }) => {
     };
 
     // Send message
-    const handleSendMessage = async (message) => {
+    const handleSendMessage = async (message, agent = 'auto') => {
         let conversation = selectedConversation;
         let visibleMessages = messages;
         setIsLoading(true);
@@ -90,7 +90,8 @@ const Dashboard = ({ userData }) => {
 
             const response = await sendMessage({
                 prompt: message,
-                conversationId: conversation._id
+                conversationId: conversation._id,
+                agent
             });
 
             const assistantMessage = { 

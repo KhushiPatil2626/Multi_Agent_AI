@@ -1,11 +1,30 @@
 import { useEffect, useState, useRef } from 'react';
-import { RiSendPlane2Fill, RiAttachment2, RiMicLine, RiStopCircleLine } from 'react-icons/ri';
+import { RiSendPlane2Fill, RiAttachment2, RiMicLine, RiStopCircleLine, RiSearchLine } from 'react-icons/ri';
+import {
+  HiOutlineSparkles,
+  HiOutlineChatBubbleLeftRight,
+  HiOutlineCodeBracket,
+  HiOutlineDocumentText,
+  HiOutlinePresentationChartBar,
+  HiOutlinePhoto
+} from 'react-icons/hi2';
 import MessagesList from './MessagesList';
+
+const agents = [
+  { id: 'auto', name: 'Auto', icon: HiOutlineSparkles, color: '#19c37d', description: 'Smart mode' },
+  { id: 'chat', name: 'Chat', icon: HiOutlineChatBubbleLeftRight, color: '#3b82f6', description: 'General chat' },
+  { id: 'search', name: 'Search', icon: RiSearchLine, color: '#06b6d4', description: 'Web search' },
+  { id: 'coding', name: 'Code', icon: HiOutlineCodeBracket, color: '#8b5cf6', description: 'Coding assistant' },
+  { id: 'pdf', name: 'PDF', icon: HiOutlineDocumentText, color: '#ef4444', description: 'PDF analysis' },
+  { id: 'ppt', name: 'PPT', icon: HiOutlinePresentationChartBar, color: '#f59e0b', description: 'Presentations' },
+  { id: 'vision', name: 'Image', icon: HiOutlinePhoto, color: '#ec4899', description: 'Image generation' },
+];
 
 const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
   const [input, setInput] = useState('');
   const [isRecording, setIsRecording] = useState(false);
   const [voiceError, setVoiceError] = useState('');
+  const [selectedAgent, setSelectedAgent] = useState('auto');
   const textareaRef = useRef(null);
   const fileInputRef = useRef(null);
   const recognitionRef = useRef(null);
@@ -26,7 +45,7 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
     const message = input.trim();
 
     if (message && !isLoading) {
-      onSendMessage(message);
+      onSendMessage(message, selectedAgent);
       setInput('');
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';
@@ -52,7 +71,6 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
   const handleFileChange = (event) => {
     const file = event.target.files?.[0];
     if (file) {
-      // Handle file upload logic here
       console.log('File selected:', file.name);
       // You can add file processing logic here
     }
@@ -120,6 +138,8 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
     }
   };
 
+  const selectedAgentData = agents.find(a => a.id === selectedAgent);
+
   return (
     <div className="flex h-full flex-col bg-[#212121]">
       <div className="flex-1 overflow-y-auto px-4 py-6">
@@ -132,6 +152,35 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
 
       <div className="border-t border-[#2f2f2f] bg-[#212121]">
         <div className="mx-auto max-w-3xl px-4 py-4">
+          {/* Agent Selector - Horizontal scrollable row */}
+          <div className="mb-3 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-[#4a5568] scrollbar-track-transparent">
+            {agents.map((agent) => {
+              const AgentIcon = agent.icon;
+              return (
+                <button
+                  key={agent.id}
+                  onClick={() => setSelectedAgent(agent.id)}
+                  className={`flex flex-shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-all ${
+                    selectedAgent === agent.id
+                      ? 'border-[#565869] bg-[#3f3f3f] text-[#ececf1] shadow-sm'
+                      : 'border-[#3f3f3f] bg-[#2f2f2f] text-[#8e8ea0] hover:border-[#565869] hover:bg-[#3f3f3f] hover:text-[#ececf1]'
+                  }`}
+                  title={agent.description}
+                >
+                  <AgentIcon
+                    size={18}
+                    style={{ color: selectedAgent === agent.id ? agent.color : '#8e8ea0' }}
+                  />
+                  <span>{agent.name}</span>
+                  {selectedAgent === agent.id && (
+                    <div className="ml-1 h-1.5 w-1.5 rounded-full" style={{ backgroundColor: agent.color }} />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Input Form */}
           <form onSubmit={handleSubmit} className="relative">
             <div className="flex items-end gap-2 rounded-3xl border border-[#3f3f3f] bg-[#2f2f2f] p-2 shadow-lg transition-all focus-within:border-[#565869]">
               <input
@@ -157,7 +206,7 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
                 value={input}
                 onChange={handleInputChange}
                 onKeyDown={handleKeyDown}
-                placeholder={isRecording ? 'Listening... Speak now' : 'Message AgentX'}
+                placeholder={isRecording ? 'Listening... Speak now' : `Message AgentX (${selectedAgentData.name})`}
                 aria-label="Message AgentX"
                 rows={1}
                 className="flex-1 resize-none bg-transparent px-2 py-2.5 text-[15px] text-[#ececf1] placeholder-[#8e8ea0] outline-none"

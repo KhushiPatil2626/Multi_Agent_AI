@@ -1,13 +1,13 @@
 import api from "../utils/axios";
 
-async function sendMessage({ prompt, conversationId }) {
+async function sendMessage({ prompt, conversationId, agent = 'auto' }) {
     if (!prompt?.trim() || !conversationId) {
         throw new Error("A message and conversation are required.");
     }
 
     let data;
     try {
-        ({ data } = await api.post("/api/agent/chat", { prompt, conversationId }));
+        ({ data } = await api.post("/api/agent/chat", { prompt, conversationId, agent }));
     } catch (error) {
         console.error(
             "Agent request failed:",
