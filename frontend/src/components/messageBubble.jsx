@@ -76,8 +76,74 @@ const MarkdownCode = ({ className, children }) => {
   );
 };
 
+// Image component with loading state
+const ImageWithLoading = ({ src, alt, onClick }) => {
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
+
+  const handleLoad = () => {
+    setIsLoading(false);
+  };
+
+  const handleError = () => {
+    setIsLoading(false);
+    setHasError(true);
+  };
+
+  if (hasError) {
+    return (
+      <div className="flex aspect-[4/3] w-full items-center justify-center rounded-2xl border border-[#3f3f3f] bg-[#2f2f2f] text-[#8e8ea0]">
+        <span className="text-sm">Failed to load image</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#3f3f3f] bg-[#171717]">
+      {isLoading && (
+        <div className="absolute inset-0 flex items-center justify-center bg-[#2f2f2f]">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#565869] border-t-[#19c37d]"></div>
+        </div>
+      )}
+      <img
+        src={src}
+        alt={alt}
+        onLoad={handleLoad}
+        onError={handleError}
+        onClick={onClick}
+        loading="lazy"
+        className={`h-full w-full cursor-pointer object-cover transition-opacity hover:opacity-90 ${
+          isLoading ? 'opacity-0' : 'opacity-100'
+        }`}
+      />
+    </div>
+  );
+};
+
 const MessageBubble = ({ role, content, userData, images = [] }) => {
   const isUser = role === 'user';
+  const imageSources = images
+    .map((image) => typeof image === 'string' ? image : image?.url)
+    .filter((src) => typeof src === 'string' && src.length > 0);
+  const imageGallery = imageSources.length > 0 && (
+    <div className="mb-4">
+      <div className="mb-3 flex items-center gap-2 text-xs font-medium text-[#8e8ea0]">
+        <span className="rounded-full bg-[#3f3f3f] px-2 py-1">
+          🖼️ {imageSources.length} image{imageSources.length > 1 ? 's' : ''}
+        </span>
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {imageSources.map((imageSrc, index) => (
+          <ImageWithLoading
+            key={`${imageSrc}-${index}`}
+            src={imageSrc}
+            alt={`${isUser ? 'Uploaded' : 'Search result'} image ${index + 1}`}
+            onClick={() => window.open(imageSrc, '_blank', 'noopener,noreferrer')}
+          />
+        ))}
+      </div>
+    </div>
+  );
 
   return (
     <div className="w-full border-b border-[#3f3f3f] bg-[#212121]">
@@ -112,23 +178,7 @@ const MessageBubble = ({ role, content, userData, images = [] }) => {
               </div>
             )}
 
-            {/* Images Display */}
-            {images && images.length > 0 && (
-              <div className="mb-3 flex flex-wrap gap-2">
-                {images.map((img, index) => (
-                  <div key={index} className="relative group/img">
-                    <img
-                      src={typeof img === 'string' ? img : URL.createObjectURL(img)}
-                      alt={`Attachment ${index + 1}`}
-                      className="max-w-xs rounded-lg border border-[#3f3f3f] object-cover cursor-pointer hover:opacity-90 transition-opacity"
-                      onClick={() => window.open(typeof img === 'string' ? img : URL.createObjectURL(img), '_blank')}
-                      style={{ maxHeight: '300px' }}
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
-
+            {isUser && imageGallery}
             {isUser ? (
               <p className="whitespace-pre-wrap break-words text-[15px] leading-7 text-[#ececf1]">
                 {String(content ?? '')}
@@ -215,6 +265,7 @@ const MessageBubble = ({ role, content, userData, images = [] }) => {
                 </ReactMarkdown>
               </div>
             )}
+            {!isUser && imageGallery}
           </div>
         </div>
       </div>

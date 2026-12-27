@@ -32,6 +32,11 @@ export const agent = async (req, res) => {
             agent,
         });
         const response = result.aiResponse;
+        const images = Array.isArray(result.images)
+            ? result.images
+                .map((image) => typeof image === "string" ? image : image?.url)
+                .filter((url) => typeof url === "string" && url.length > 0)
+            : [];
         if (typeof response !== "string") {
             stage = "validating the agent response";
             throw new Error("The selected agent did not return a text response. Check whether that agent is implemented.");
@@ -46,12 +51,12 @@ export const agent = async (req, res) => {
             conversationId,
             role: "assistant",
             content: response,
-            images : response.images
+            images
         })
         return res.status(200).json(
             {
                 aiResponse: response,
-                images : response.images,
+                images,
             }
         );
 

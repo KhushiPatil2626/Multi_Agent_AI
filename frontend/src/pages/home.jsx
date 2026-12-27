@@ -41,7 +41,8 @@ const Dashboard = ({ userData }) => {
                 const data = await getMessages(selectedConversation._id);
                 const formattedMessages = data.map(msg => ({
                     role: msg.role,
-                    content: msg.content
+                    content: msg.content,
+                    images: msg.images || []
                 })).reverse();
                 dispatch(setMessages(formattedMessages));
             } else {
@@ -68,7 +69,7 @@ const Dashboard = ({ userData }) => {
     };
 
     // Send message
-    const handleSendMessage = async (message, images = []) => {
+    const handleSendMessage = async (message, images = [], agent = 'auto') => {
         let conversation = selectedConversation;
         let visibleMessages = messages;
         setIsLoading(true);
@@ -96,7 +97,7 @@ const Dashboard = ({ userData }) => {
             const response = await sendMessage({
                 prompt: message,
                 conversationId: conversation._id,
-                agent: 'auto',
+                agent,
                 images: images
             });
 

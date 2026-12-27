@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { RiSendPlane2Fill, RiAttachment2, RiMicLine, RiStopCircleLine, RiImageAddLine, RiCloseLine } from 'react-icons/ri';
+import { RiSendPlane2Fill, RiAttachment2, RiMicLine, RiStopCircleLine, RiImageAddLine, RiCloseLine, RiSearchLine } from 'react-icons/ri';
 import { 
   HiOutlineSparkles, 
   HiOutlineChatBubbleLeftRight, 
@@ -13,10 +13,11 @@ import MessagesList from './MessagesList';
 const agents = [
   { id: 'auto', name: 'Auto', icon: HiOutlineSparkles, color: '#19c37d', description: 'Smart mode' },
   { id: 'chat', name: 'Chat', icon: HiOutlineChatBubbleLeftRight, color: '#3b82f6', description: 'General chat' },
-  { id: 'code', name: 'Code', icon: HiOutlineCodeBracket, color: '#8b5cf6', description: 'Coding assistant' },
+  { id: 'search', name: 'Search', icon: RiSearchLine, color: '#06b6d4', description: 'Web search and image results' },
+  { id: 'coding', name: 'Code', icon: HiOutlineCodeBracket, color: '#8b5cf6', description: 'Coding assistant' },
   { id: 'pdf', name: 'PDF', icon: HiOutlineDocumentText, color: '#ef4444', description: 'PDF analysis' },
   { id: 'ppt', name: 'PPT', icon: HiOutlinePresentationChartBar, color: '#f59e0b', description: 'Presentations' },
-  { id: 'image', name: 'Image', icon: HiOutlinePhoto, color: '#ec4899', description: 'Image generation' },
+  { id: 'vision', name: 'Image', icon: HiOutlinePhoto, color: '#ec4899', description: 'Image generation' },
 ];
 
 const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
@@ -49,7 +50,7 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
     const message = input.trim();
 
     if ((message || selectedImages.length > 0) && !isLoading) {
-      await onSendMessage(message, selectedImages);
+      await onSendMessage(message, selectedImages, selectedAgent);
       setInput('');
       setSelectedImages([]);
       setImagePreviewUrls([]);
@@ -115,8 +116,8 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
     setImagePreviewUrls(prev => [...prev, ...newPreviewUrls]);
     
     // Auto-switch to image agent if images are selected
-    if (selectedAgent !== 'image') {
-      setSelectedAgent('image');
+    if (selectedAgent !== 'vision') {
+      setSelectedAgent('vision');
     }
 
     // Reset file input
