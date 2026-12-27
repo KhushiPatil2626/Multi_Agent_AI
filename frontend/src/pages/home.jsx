@@ -68,7 +68,7 @@ const Dashboard = ({ userData }) => {
     };
 
     // Send message
-    const handleSendMessage = async (message, agent = 'auto') => {
+    const handleSendMessage = async (message, images = []) => {
         let conversation = selectedConversation;
         let visibleMessages = messages;
         setIsLoading(true);
@@ -84,25 +84,32 @@ const Dashboard = ({ userData }) => {
                 visibleMessages = [];
             }
 
-            const newUserMessage = { role: 'user', content: message };
+            // Create user message with images if present
+            const newUserMessage = { 
+                role: 'user', 
+                content: message || 'Sent an image',
+                images: images.length > 0 ? images.map(img => URL.createObjectURL(img)) : undefined
+            };
             visibleMessages = [...visibleMessages, newUserMessage];
             dispatch(setMessages(visibleMessages));
 
             const response = await sendMessage({
                 prompt: message,
                 conversationId: conversation._id,
-                agent
+                agent: 'auto',
+                images: images
             });
 
             const assistantMessage = { 
                 role: 'assistant', 
-                content: response.aiResponse
+                content: response.aiResponse,
+                images: response.images || []
             };
             visibleMessages = [...visibleMessages, assistantMessage];
             dispatch(setMessages(visibleMessages));
 
             if (conversation.title === "New Chat") {
-                const title = message.substring(0, 50);
+                const title = message ? message.substring(0, 50) : 'Image conversation';
                 await api.post('/api/chat/update-conversation', {
                     id: conversation._id,
                     title

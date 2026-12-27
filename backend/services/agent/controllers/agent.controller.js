@@ -6,7 +6,7 @@ export const agent = async (req, res) => {
     let stage = "saving the user message";
     try {
         const { prompt, conversationId, agent = "auto" } = req.body;
-       
+
         if (!prompt?.trim() || !conversationId) {
             return res.status(400).json({ message: "A prompt and conversationId are required." });
         }
@@ -46,8 +46,14 @@ export const agent = async (req, res) => {
             conversationId,
             role: "assistant",
             content: response,
+            images : response.images
         })
-        return res.status(200).json({ aiResponse: response });
+        return res.status(200).json(
+            {
+                aiResponse: response,
+                images : response.images,
+            }
+        );
 
 
     } catch (error) {

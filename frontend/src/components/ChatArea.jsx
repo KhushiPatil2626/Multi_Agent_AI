@@ -1,23 +1,22 @@
 import { useEffect, useState, useRef } from 'react';
-import { RiSendPlane2Fill, RiAttachment2, RiMicLine, RiStopCircleLine, RiSearchLine } from 'react-icons/ri';
-import {
-  HiOutlineSparkles,
-  HiOutlineChatBubbleLeftRight,
+import { RiSendPlane2Fill, RiAttachment2, RiMicLine, RiStopCircleLine, RiImageAddLine, RiCloseLine } from 'react-icons/ri';
+import { 
+  HiOutlineSparkles, 
+  HiOutlineChatBubbleLeftRight, 
   HiOutlineCodeBracket,
-  HiOutlineDocumentText,
-  HiOutlinePresentationChartBar,
-  HiOutlinePhoto
+  HiOutlineDocumentText, 
+  HiOutlinePresentationChartBar, 
+  HiOutlinePhoto 
 } from 'react-icons/hi2';
 import MessagesList from './MessagesList';
 
 const agents = [
   { id: 'auto', name: 'Auto', icon: HiOutlineSparkles, color: '#19c37d', description: 'Smart mode' },
   { id: 'chat', name: 'Chat', icon: HiOutlineChatBubbleLeftRight, color: '#3b82f6', description: 'General chat' },
-  { id: 'search', name: 'Search', icon: RiSearchLine, color: '#06b6d4', description: 'Web search' },
-  { id: 'coding', name: 'Code', icon: HiOutlineCodeBracket, color: '#8b5cf6', description: 'Coding assistant' },
+  { id: 'code', name: 'Code', icon: HiOutlineCodeBracket, color: '#8b5cf6', description: 'Coding assistant' },
   { id: 'pdf', name: 'PDF', icon: HiOutlineDocumentText, color: '#ef4444', description: 'PDF analysis' },
   { id: 'ppt', name: 'PPT', icon: HiOutlinePresentationChartBar, color: '#f59e0b', description: 'Presentations' },
-  { id: 'vision', name: 'Image', icon: HiOutlinePhoto, color: '#ec4899', description: 'Image generation' },
+  { id: 'image', name: 'Image', icon: HiOutlinePhoto, color: '#ec4899', description: 'Image generation' },
 ];
 
 const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
@@ -25,8 +24,11 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
   const [isRecording, setIsRecording] = useState(false);
   const [voiceError, setVoiceError] = useState('');
   const [selectedAgent, setSelectedAgent] = useState('auto');
+  const [selectedImages, setSelectedImages] = useState([]);
+  const [imagePreviewUrls, setImagePreviewUrls] = useState([]);
   const textareaRef = useRef(null);
   const fileInputRef = useRef(null);
+  const imageInputRef = useRef(null);
   const recognitionRef = useRef(null);
 
   useEffect(() => {
@@ -38,15 +40,19 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
 
   useEffect(() => () => {
     recognitionRef.current?.abort();
-  }, []);
+    // Clean up image preview URLs
+    imagePreviewUrls.forEach(url => URL.revokeObjectURL(url));
+  }, [imagePreviewUrls]);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const message = input.trim();
 
-    if (message && !isLoading) {
-      onSendMessage(message, selectedAgent);
+    if ((message || selectedImages.length > 0) && !isLoading) {
+      await onSendMessage(message, selectedImages);
       setInput('');
+      setSelectedImages([]);
+      setImagePreviewUrls([]);
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';
       }
@@ -68,12 +74,59 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
     fileInputRef.current?.click();
   };
 
+  const handleImageUpload = () => {
+    imageInputRef.current?.click();
+  };
+
   const handleFileChange = (event) => {
     const file = event.target.files?.[0];
     if (file) {
       console.log('File selected:', file.name);
-      // You can add file processing logic here
+      // You can add file processing logic here for PDFs, docs, etc.
     }
+  };
+
+  const handleImageChange = (event) => {
+    const files = Array.from(event.target.files || []);
+    if (files.length === 0) return;
+
+    // Validate images
+    const validImages = files.filter(file => {
+      const isImage = file.type.startsWith('image/');
+      const isUnder10MB = file.size <= 10 * 1024 * 1024; // 10MB limit
+      
+      if (!isImage) {
+        alert(`${file.name} is not an image file.`);
+        return false;
+      }
+      if (!isUnder10MB) {
+        alert(`${file.name} is larger than 10MB.`);
+        return false;
+      }
+      return true;
+    });
+
+    if (validImages.length === 0) return;
+
+    // Create preview URLs
+    const newPreviewUrls = validImages.map(file => URL.createObjectURL(file));
+    
+    setSelectedImages(prev => [...prev, ...validImages]);
+    setImagePreviewUrls(prev => [...prev, ...newPreviewUrls]);
+    
+    // Auto-switch to image agent if images are selected
+    if (selectedAgent !== 'image') {
+      setSelectedAgent('image');
+    }
+
+    // Reset file input
+    event.target.value = '';
+  };
+
+  const removeImage = (index) => {
+    URL.revokeObjectURL(imagePreviewUrls[index]);
+    setSelectedImages(prev => prev.filter((_, i) => i !== index));
+    setImagePreviewUrls(prev => prev.filter((_, i) => i !== index));
   };
 
   const handleVoiceInput = () => {
@@ -167,9 +220,9 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
                   }`}
                   title={agent.description}
                 >
-                  <AgentIcon
-                    size={18}
-                    style={{ color: selectedAgent === agent.id ? agent.color : '#8e8ea0' }}
+                  <AgentIcon 
+                    size={18} 
+                    style={{ color: selectedAgent === agent.id ? agent.color : '#8e8ea0' }} 
                   />
                   <span>{agent.name}</span>
                   {selectedAgent === agent.id && (
@@ -180,6 +233,29 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
             })}
           </div>
 
+          {/* Image Previews */}
+          {imagePreviewUrls.length > 0 && (
+            <div className="mb-3 flex flex-wrap gap-2">
+              {imagePreviewUrls.map((url, index) => (
+                <div key={index} className="relative group">
+                  <img
+                    src={url}
+                    alt={`Preview ${index + 1}`}
+                    className="h-20 w-20 rounded-lg border border-[#3f3f3f] object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeImage(index)}
+                    className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-white opacity-0 transition-opacity group-hover:opacity-100"
+                    aria-label={`Remove image ${index + 1}`}
+                  >
+                    <RiCloseLine size={16} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Input Form */}
           <form onSubmit={handleSubmit} className="relative">
             <div className="flex items-end gap-2 rounded-3xl border border-[#3f3f3f] bg-[#2f2f2f] p-2 shadow-lg transition-all focus-within:border-[#565869]">
@@ -188,7 +264,16 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
                 ref={fileInputRef}
                 onChange={handleFileChange}
                 className="hidden"
-                accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg"
+                accept=".pdf,.doc,.docx,.txt"
+              />
+              
+              <input
+                type="file"
+                ref={imageInputRef}
+                onChange={handleImageChange}
+                className="hidden"
+                accept="image/*"
+                multiple
               />
 
               <button
@@ -196,9 +281,19 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
                 onClick={handleFileUpload}
                 className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-[#ececf1] transition-all hover:bg-[#3f3f3f]"
                 aria-label="Attach file"
-                title="Upload file"
+                title="Upload PDF/Document"
               >
                 <RiAttachment2 size={20} />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleImageUpload}
+                className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-[#ececf1] transition-all hover:bg-[#3f3f3f]"
+                aria-label="Upload image"
+                title="Upload Image"
+              >
+                <RiImageAddLine size={20} />
               </button>
 
               <textarea
@@ -206,7 +301,13 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
                 value={input}
                 onChange={handleInputChange}
                 onKeyDown={handleKeyDown}
-                placeholder={isRecording ? 'Listening... Speak now' : `Message AgentX (${selectedAgentData.name})`}
+                placeholder={
+                  isRecording 
+                    ? 'Listening... Speak now' 
+                    : selectedImages.length > 0 
+                    ? `Describe the image${selectedImages.length > 1 ? 's' : ''}...` 
+                    : `Message AgentX (${selectedAgentData.name})`
+                }
                 aria-label="Message AgentX"
                 rows={1}
                 className="flex-1 resize-none bg-transparent px-2 py-2.5 text-[15px] text-[#ececf1] placeholder-[#8e8ea0] outline-none"
@@ -230,7 +331,7 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
 
               <button
                 type="submit"
-                disabled={!input.trim() || isLoading}
+                disabled={(!input.trim() && selectedImages.length === 0) || isLoading}
                 className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-[#ececf1] text-[#2f2f2f] shadow-md transition-all hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="Send message"
               >
@@ -244,6 +345,11 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
               </p>
             )}
             <p className="mt-2 text-center text-xs text-[#8e8ea0]">
+              {selectedImages.length > 0 && (
+                <span className="text-[#ec4899]">
+                  {selectedImages.length} image{selectedImages.length > 1 ? 's' : ''} selected • 
+                </span>
+              )}{' '}
               AgentX can make mistakes. Consider checking important information.
             </p>
           </form>

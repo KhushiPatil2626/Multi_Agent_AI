@@ -59,6 +59,7 @@ const MessagesList = ({ isLoading = false, userData, onPromptSelect }) => {
               role={message.role}
               content={message.content}
               userData={userData}
+              images={message.images}
             />
           ))}
         </div>

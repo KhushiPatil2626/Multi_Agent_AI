@@ -76,7 +76,7 @@ const MarkdownCode = ({ className, children }) => {
   );
 };
 
-const MessageBubble = ({ role, content, userData }) => {
+const MessageBubble = ({ role, content, userData, images = [] }) => {
   const isUser = role === 'user';
 
   return (
@@ -109,6 +109,23 @@ const MessageBubble = ({ role, content, userData }) => {
             {!isUser && (
               <div className="mb-1.5 text-sm font-semibold text-[#ececf1]">
                 AgentX
+              </div>
+            )}
+
+            {/* Images Display */}
+            {images && images.length > 0 && (
+              <div className="mb-3 flex flex-wrap gap-2">
+                {images.map((img, index) => (
+                  <div key={index} className="relative group/img">
+                    <img
+                      src={typeof img === 'string' ? img : URL.createObjectURL(img)}
+                      alt={`Attachment ${index + 1}`}
+                      className="max-w-xs rounded-lg border border-[#3f3f3f] object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                      onClick={() => window.open(typeof img === 'string' ? img : URL.createObjectURL(img), '_blank')}
+                      style={{ maxHeight: '300px' }}
+                    />
+                  </div>
+                ))}
               </div>
             )}
 

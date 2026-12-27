@@ -7,7 +7,8 @@ let gemini;
 const getGroq = () => {
     if (!groq) {
         groq = new ChatGroq({ 
-            model: "openai/gpt-oss-120b"  // Free tier model on Groq
+            model: "openai/gpt-oss-120b",  // Free tier model on Groq
+            
         });
     }
     return groq;
