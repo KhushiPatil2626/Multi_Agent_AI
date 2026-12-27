@@ -139,7 +139,7 @@ const Dashboard = ({ userData }) => {
     };
 
     return (
-        <div className="flex h-screen bg-[#07080D] text-white">
+        <div className="flex h-screen bg-[#212121] text-white">
             <SideBar
                 conversations={conversations}
                 activeConversationId={selectedConversation?._id}
@@ -204,10 +204,10 @@ const Home = () => {
     return (
         <>
             {!userData && (
-                <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#07080D] px-5 py-10 text-white">
-                    <div className="pointer-events-none absolute -top-32 -left-32 h-96 w-96 rounded-full bg-purple-600/20 blur-[130px]" />
-                    <div className="pointer-events-none absolute -right-32 -bottom-32 h-96 w-96 rounded-full bg-blue-600/20 blur-[130px]" />
-                    <div className="pointer-events-none absolute h-80 w-80 rounded-full bg-indigo-500/10 blur-[120px]" />
+                <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#0f0f0f] px-5 py-10 text-white">
+                    <div className="pointer-events-none absolute -top-32 -left-32 h-96 w-96 rounded-full bg-violet-600/10 blur-[130px]" />
+                    <div className="pointer-events-none absolute -right-32 -bottom-32 h-96 w-96 rounded-full bg-indigo-600/10 blur-[130px]" />
+                    <div className="pointer-events-none absolute h-80 w-80 rounded-full bg-violet-500/5 blur-[120px]" />
                     <div
                         className="pointer-events-none absolute inset-0 opacity-[0.035]"
                         style={{
@@ -218,11 +218,11 @@ const Home = () => {
                             backgroundSize: "50px 50px",
                         }}
                     />
-                    <div className="relative z-10 w-full max-w-md rounded-3xl border border-white/10 bg-white/[0.04] px-7 py-12 shadow-2xl backdrop-blur-xl sm:px-10">
+                    <div className="relative z-10 w-full max-w-md rounded-3xl border border-[#3f3f3f] bg-[#171717]/95 px-7 py-12 shadow-2xl shadow-black/40 backdrop-blur-xl sm:px-10">
                         <div className="mb-7 flex justify-center">
                             <div className="relative">
-                                <div className="absolute inset-0 rounded-2xl bg-purple-500/40 blur-xl" />
-                                <div className="relative flex h-20 w-20 items-center justify-center rounded-2xl border border-white/20 bg-gradient-to-br from-violet-500 via-purple-600 to-blue-600 shadow-lg">
+                                <div className="absolute inset-0 rounded-2xl bg-violet-500/20 blur-xl" />
+                                <div className="relative flex h-20 w-20 items-center justify-center rounded-2xl border border-[#565869] bg-gradient-to-br from-violet-600 to-indigo-700 shadow-lg">
                                     <RiRobot2Line size={42} />
                                 </div>
                             </div>
@@ -230,7 +230,7 @@ const Home = () => {
                         <div className="text-center">
                             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
                                 Welcome to{" "}
-                                <span className="bg-gradient-to-r from-violet-400 via-purple-400 to-blue-400 bg-clip-text text-transparent">
+                                <span className="bg-gradient-to-r from-violet-300 to-indigo-300 bg-clip-text text-transparent">
                                     AgentX
                                 </span>
                             </h1>
@@ -241,11 +241,11 @@ const Home = () => {
                             </p>
                         </div>
                         <div className="my-8 flex items-center gap-4">
-                            <div className="h-px flex-1 bg-white/10" />
+                            <div className="h-px flex-1 bg-[#3f3f3f]" />
                             <span className="text-xs font-medium uppercase tracking-widest text-gray-500">
                                 Sign in
                             </span>
-                            <div className="h-px flex-1 bg-white/10" />
+                            <div className="h-px flex-1 bg-[#3f3f3f]" />
                         </div>
                         <button
                             type="button"

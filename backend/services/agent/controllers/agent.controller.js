@@ -1,37 +1,49 @@
 import axios from "axios"
-import {graph} from "../graph/graph.js"
-export const agent = async (req,res)=>{
+import { graph } from "../graph/graph.js"
+import { addMessage } from "../config/memory.js";
+import redis from "../../../shared/redis/redis.js";
+export const agent = async (req, res) => {
     let stage = "saving the user message";
     try {
-        const {prompt,conversationId} = req.body;
+        const { prompt, conversationId } = req.body;
+       
         if (!prompt?.trim() || !conversationId) {
             return res.status(400).json({ message: "A prompt and conversationId are required." });
         }
 
-        await axios.post(`${process.env.CHAT_SERVICE}/save-message`,{
+        stage = "updating the user message cache";
+
+
+        stage = "saving the user message";
+        await axios.post(`${process.env.CHAT_SERVICE}/save-message`, {
             conversationId,
-            role : "user",
-            content : prompt,
+            role: "user",
+            content: prompt,
         })
+
         stage = "running the agent graph";
         const result = await graph.invoke({
-            prompt,conversationId
+            prompt, conversationId
         });
-      const response = result.aiResponse;
-      if (typeof response !== "string") {
-          stage = "validating the agent response";
-          throw new Error("The selected agent did not return a text response. Check whether that agent is implemented.");
-      }
+        const response = result.aiResponse;
+        if (typeof response !== "string") {
+            stage = "validating the agent response";
+            throw new Error("The selected agent did not return a text response. Check whether that agent is implemented.");
+        }
+
+        stage = "updating the assistant message cache";
+        await addMessage(conversationId, "user", prompt);
+        await addMessage(conversationId, "assistant", response);
 
         stage = "saving the assistant message";
-         await axios.post(`${process.env.CHAT_SERVICE}/save-message`,{
+        await axios.post(`${process.env.CHAT_SERVICE}/save-message`, {
             conversationId,
-            role : "assistant",
-            content : response,
+            role: "assistant",
+            content: response,
         })
-      return res.status(200).json({ aiResponse: response });
+        return res.status(200).json({ aiResponse: response });
 
-        
+
     } catch (error) {
         console.error(`Agent request failed while ${stage}:`, error);
         const response = { message: "Unable to generate an agent response." };
