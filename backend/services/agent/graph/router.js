@@ -14,8 +14,18 @@ export const router = async (state) => {
         }
     }
 
+    const prompt = state.prompt.toLowerCase();
+    const requestsWebProject = /\b(create|build|make|implement|generate)\b/.test(prompt)
+        && /\b(calculator|html|css|javascript|website|web\s?page|web\s?app)\b/.test(prompt);
+    if (requestsWebProject) {
+        return {
+            ...state,
+            agent: "coding"
+        };
+    }
+
     const llm = await getModel("router")
-    const prompt = `
+    const routingPrompt = `
 You are an intelligent agent router for AgentX.
 
 Analyze the user's prompt and select the most appropriate agent based on their intent.
@@ -51,7 +61,7 @@ vision
 User prompt: ${state.prompt}
 `;
 
-    const response = await llm.invoke(prompt);
+    const response = await llm.invoke(routingPrompt);
 
 
     return {

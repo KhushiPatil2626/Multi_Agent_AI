@@ -121,8 +121,12 @@ const Dashboard = ({ userData }) => {
                 dispatch(setSelectedConversation(updatedSelected));
             }
 
-            if (response.artifact) {
-                setArtifact(response.artifact);
+            // Handle artifacts from coding agent or other agents
+            if (response.artifacts && response.artifacts.length > 0) {
+                console.log("Artifacts received:", response.artifacts);
+                // Show the first artifact (can be extended to show multiple)
+                const firstArtifact = response.artifacts[0];
+                setArtifact(firstArtifact);
             }
         } catch (error) {
             console.error(

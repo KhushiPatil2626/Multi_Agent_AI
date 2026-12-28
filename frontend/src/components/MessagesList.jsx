@@ -11,7 +11,7 @@ const suggestedPrompts = [
   { icon: '📄', text: 'Summarize a document', description: 'PDF analysis' },
 ];
 
-const MessagesList = ({ isLoading = false, userData, onPromptSelect }) => {
+const MessagesList = ({ isLoading = false, agentName = 'Auto', userData, onPromptSelect }) => {
   const { selectedConversation } = useSelector((state) => state.conversation);
   const { messages = [] } = useSelector((state) => state.message);
   const messagesEndRef = useRef(null);
@@ -68,13 +68,32 @@ const MessagesList = ({ isLoading = false, userData, onPromptSelect }) => {
       {isLoading && (
         <div className="w-full bg-[#212121] py-6">
           <div className="mx-auto max-w-3xl px-4">
-            <div className="flex gap-4" role="status" aria-label="AgentX is thinking">
-              <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#19c37d]">
-                <HiOutlineSparkles size={18} className="text-white" />
+            <div
+              className="flex max-w-md items-center gap-3 rounded-2xl border border-[#3f3f3f] bg-[#2a2a2a] px-4 py-3 shadow-lg shadow-black/10"
+              role="status"
+              aria-label={agentName === 'Auto' ? 'AgentX is thinking' : `${agentName} agent is working`}
+            >
+              <div className="relative flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-[#19c37d]/20 bg-[#19c37d]/10">
+                <span className="absolute inset-0 animate-ping rounded-xl bg-[#19c37d]/10" />
+                <HiOutlineSparkles size={19} className="relative text-[#19c37d]" />
               </div>
-              <div className="flex items-center gap-3">
-                <AiOutlineLoading3Quarters size={16} className="animate-spin text-[#ececf1]" />
-                <span className="text-sm text-[#ececf1]">Thinking...</span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="truncate text-sm font-semibold text-[#ececf1]">
+                    {agentName === 'Auto' ? 'AgentX is thinking' : `${agentName} agent is working`}
+                  </span>
+                  <AiOutlineLoading3Quarters size={13} className="flex-shrink-0 animate-spin text-[#19c37d]" />
+                </div>
+                <p className="mt-0.5 text-xs text-[#8e8ea0]">Preparing your response</p>
+              </div>
+              <div className="flex items-center gap-1" aria-hidden="true">
+                {[0, 1, 2].map((dot) => (
+                  <span
+                    key={dot}
+                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#19c37d]"
+                    style={{ animationDelay: `${dot * 150}ms` }}
+                  />
+                ))}
               </div>
             </div>
           </div>

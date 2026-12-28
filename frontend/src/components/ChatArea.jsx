@@ -48,15 +48,16 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
   const handleSubmit = async (event) => {
     event.preventDefault();
     const message = input.trim();
+    const images = selectedImages;
 
-    if ((message || selectedImages.length > 0) && !isLoading) {
-      await onSendMessage(message, selectedImages, selectedAgent);
+    if ((message || images.length > 0) && !isLoading) {
       setInput('');
       setSelectedImages([]);
       setImagePreviewUrls([]);
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';
       }
+      await onSendMessage(message, images, selectedAgent);
     }
   };
 
@@ -199,6 +200,7 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
       <div className="flex-1 overflow-y-auto px-4 py-6">
         <MessagesList
           isLoading={isLoading}
+          agentName={selectedAgentData?.name || 'Auto'}
           userData={userData}
           onPromptSelect={setInput}
         />

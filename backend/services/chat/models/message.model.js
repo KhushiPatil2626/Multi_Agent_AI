@@ -1,4 +1,14 @@
 import mongoose from "mongoose"
+const fileSchema = mongoose.Schema({
+    name : String,
+    content : String,
+},{_id : false});
+
+const artifactSchema = mongoose.Schema({
+    id : Number,
+    type : String,
+    files : [fileSchema]
+},{_id : false})
 
 const messageSchema = new mongoose.Schema({
     conversationId : {
@@ -10,7 +20,8 @@ const messageSchema = new mongoose.Schema({
         enum : ["user","assistant"],
     },
     content : String,
-    images : [String]
+    images : [String],
+    artifacts : [artifactSchema],
 
 },{timestamps : true})
 
