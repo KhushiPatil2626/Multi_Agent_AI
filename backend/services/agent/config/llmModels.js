@@ -5,7 +5,7 @@ import { ChatOpenRouter } from "@langchain/openrouter";
 let groq;
 let gemini;
 let grok;
-let deepseek;
+const deepseekModels = new Map();
 
 const getGroq = () => {
     if (!groq) {
@@ -35,15 +35,15 @@ const getGrok = () => {
     return grok;
 };
 
-const getDeepseek = () => {
-    if (!deepseek) {
-        deepseek = new ChatOpenRouter({
+const getDeepseek = (maxTokens = 2500) => {
+    if (!deepseekModels.has(maxTokens)) {
+        deepseekModels.set(maxTokens, new ChatOpenRouter({
             model: "deepseek/deepseek-chat",
             temperature: 0,
-            maxTokens: 2500,
-        });
+            maxTokens,
+        }));
     }
-    return deepseek;
+    return deepseekModels.get(maxTokens);
 };
 
 export const getModel = async (agent) => {
@@ -54,11 +54,10 @@ export const getModel = async (agent) => {
             return getDeepseek();
         case "image":
             return getDeepseek();
-        case "coding":
-            return getDeepseek();
         case "pdf":
-            return getDeepseek();
         case "ppt":
+            return getDeepseek(6000);
+        case "coding":
             return getDeepseek();
         default:
             return getDeepseek();

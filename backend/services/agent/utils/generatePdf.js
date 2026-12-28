@@ -71,6 +71,10 @@ const generatePdf = async (data) => {
 
             doc.moveDown(1.5);
 
+            if (Array.isArray(data.diagrams)) {
+                data.diagrams.forEach((diagram) => renderDiagram(doc, diagram, primaryColor));
+            }
+
             // =========================
             // CONTENT SECTIONS
             // =========================
@@ -154,5 +158,87 @@ const generatePdf = async (data) => {
         }
     });
 };
+
+function renderDiagram(doc, diagram, primaryColor) {
+    if (
+        !diagram ||
+        typeof diagram.title !== "string" ||
+        !Array.isArray(diagram.nodes) ||
+        diagram.nodes.length < 2
+    ) {
+        return;
+    }
+
+    doc.moveDown(0.5);
+    const componentsLayout = diagram.layout === "components";
+    const rows = componentsLayout ? Math.ceil(diagram.nodes.length / 2) : 1;
+    const boxHeight = componentsLayout ? 44 : 58;
+    const diagramHeight = 28 + rows * boxHeight + (rows - 1) * 10;
+    const bottomMargin = doc.page.height - doc.page.margins.bottom;
+    if (doc.y + diagramHeight > bottomMargin) {
+        doc.addPage();
+    }
+
+    doc
+        .fillColor(primaryColor)
+        .font("Helvetica-Bold")
+        .fontSize(12)
+        .text(diagram.title);
+    const top = doc.y + 6;
+    const left = doc.page.margins.left;
+    const width = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+
+    if (componentsLayout) {
+        const gapX = 12;
+        const gapY = 10;
+        const boxWidth = (width - gapX) / 2;
+        diagram.nodes.forEach((node, index) => {
+            const row = Math.floor(index / 2);
+            const column = index % 2;
+            const x = left + column * (boxWidth + gapX);
+            const y = top + row * (boxHeight + gapY);
+            drawDiagramNode(doc, node, x, y, boxWidth, boxHeight, primaryColor);
+        });
+    } else {
+        const gap = 12;
+        const boxWidth = (width - gap * (diagram.nodes.length - 1)) / diagram.nodes.length;
+        diagram.nodes.forEach((node, index) => {
+            const x = left + index * (boxWidth + gap);
+            drawDiagramNode(doc, node, x, top, boxWidth, boxHeight, primaryColor);
+
+            if (index < diagram.nodes.length - 1) {
+                const centerY = top + boxHeight / 2;
+                const nextX = x + boxWidth + gap;
+                doc
+                    .strokeColor(primaryColor)
+                    .lineWidth(1)
+                    .moveTo(x + boxWidth, centerY)
+                    .lineTo(nextX - 3, centerY)
+                    .moveTo(nextX - 7, centerY - 4)
+                    .lineTo(nextX - 3, centerY)
+                    .lineTo(nextX - 7, centerY + 4)
+                    .stroke();
+            }
+        });
+    }
+
+    doc.y = top + rows * boxHeight + (rows - 1) * 10 + 16;
+    doc.moveDown(0.5);
+}
+
+function drawDiagramNode(doc, label, x, y, width, height, primaryColor) {
+    doc
+        .roundedRect(x, y, width, height, 4)
+        .fillAndStroke("#EFF6FF", "#93C5FD")
+        .fillColor(primaryColor)
+        .font("Helvetica-Bold")
+        .fontSize(9)
+        .text(label, x + 5, y + 5, {
+            width: width - 10,
+            height: height - 10,
+            align: "center",
+            valign: "center"
+        });
+}
 
 export default generatePdf;
