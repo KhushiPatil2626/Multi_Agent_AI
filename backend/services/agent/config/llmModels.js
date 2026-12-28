@@ -17,7 +17,7 @@ const getGroq = () => {
 const getGemini = () => {
     if (!gemini) {
         gemini = new ChatGoogleGenerativeAI({
-            model: "gemini-2.0-flash-exp",
+            model: "gemini-3.8-flash",
             maxOutputTokens: 2048,
         });
     }
@@ -49,16 +49,18 @@ const getDeepseek = () => {
 export const getModel = async (agent) => {
     switch (agent) {
         case "chat":
-            return getGroq();
+            return getDeepseek();
         case "search":
-            return getGroq();
+            return getDeepseek();
+        case "image":
+            return getDeepseek();
         case "coding":
             return getDeepseek();
         case "grok":
-            return getGrok();
+            return getDeepseek();
         case "router":
-            return getGroq();
+            return getDeepseek();
         default:
-            return getGroq();
+            return getDeepseek();
     }
 };
