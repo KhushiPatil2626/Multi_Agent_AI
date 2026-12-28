@@ -88,6 +88,7 @@ const MessagesList = ({ isLoading = false, thinkingSince, thinkingTask, userData
               userData={userData}
               images={message.images}
               artifacts={message.artifacts}
+              animateTyping={message.animateTyping}
               onArtifactSelect={onArtifactSelect}
             />
           ))}

@@ -5,14 +5,21 @@ import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
 const getFileExtension = (filename = '') => filename.split('.').pop()?.toLowerCase();
+const getPreviewHtmlFile = (files) => (
+  files.find((file) => /(?:^|\/)(?:preview|live-preview|demo)\.html?$/i.test(file.name || ''))
+  || files.find((file) => getFileExtension(file.name) === 'html')
+);
 const getReferencedFilename = (reference = '') => (
   reference.split(/[?#]/)[0].replace(/\\/g, '/').split('/').filter(Boolean).pop()?.toLowerCase()
 );
 
 const createPreviewDocument = (artifact) => {
   const files = Array.isArray(artifact?.files) ? artifact.files : [];
-  const htmlFile = files.find((file) => getFileExtension(file.name) === 'html');
+  const htmlFile = getPreviewHtmlFile(files);
   if (!htmlFile || typeof htmlFile.content !== 'string') return null;
+  const hasDedicatedPreview = /(?:^|\/)(?:preview|live-preview|demo)\.html?$/i.test(htmlFile.name || '');
+  const hasReactSource = files.some((file) => ['jsx', 'tsx'].includes(getFileExtension(file.name)));
+  if (hasReactSource && !hasDedicatedPreview) return null;
 
   const document = new DOMParser().parseFromString(htmlFile.content, 'text/html');
   const cssFiles = files.filter((file) => getFileExtension(file.name) === 'css');
@@ -36,7 +43,7 @@ const createPreviewDocument = (artifact) => {
     }
   });
 
-  cssFiles.filter((file) => !usedCssFiles.has(file)).forEach((file) => {
+  cssFiles.filter((file) => !hasDedicatedPreview && !usedCssFiles.has(file)).forEach((file) => {
     const style = document.createElement('style');
     style.textContent = file.content || '';
     document.head.append(style);
@@ -53,7 +60,7 @@ const createPreviewDocument = (artifact) => {
     }
   });
 
-  jsFiles.filter((file) => !usedJsFiles.has(file)).forEach((file) => {
+  jsFiles.filter((file) => !hasDedicatedPreview && !usedJsFiles.has(file)).forEach((file) => {
     const script = document.createElement('script');
     script.textContent = file.content || '';
     document.body.append(script);
@@ -84,6 +91,7 @@ const Artifact = ({ artifact, onClose }) => {
   const resizeStart = useRef(null);
   const previewDocument = useMemo(() => createPreviewDocument(artifact), [artifact]);
   const files = Array.isArray(artifact?.files) ? artifact.files : [];
+  const hasReactSourceFiles = files.some((file) => ['jsx', 'tsx'].includes(getFileExtension(file.name)));
   const activeFileIndex = Math.min(selectedFile, Math.max(0, files.length - 1));
   const activeFile = files[activeFileIndex];
   const isMobile = window.innerWidth < 640;
@@ -389,7 +397,7 @@ const Artifact = ({ artifact, onClose }) => {
               <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
               <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
               <span className="ml-2 truncate rounded-md bg-white px-2 py-1 text-[11px] text-gray-500">
-                {files.find((file) => getFileExtension(file.name) === 'html')?.name || 'index.html'}
+                {getPreviewHtmlFile(files)?.name || 'index.html'}
               </span>
               <span className="ml-auto text-[11px] font-medium text-[#16835a]">Live preview</span>
             </div>
@@ -404,6 +412,14 @@ const Artifact = ({ artifact, onClose }) => {
         ) : files.length > 0 ? (
           // Display code files with syntax highlighting
           <div className="space-y-3">
+            {hasReactSourceFiles && !previewDocument && (
+              <p
+                role="status"
+                className="rounded-xl border border-[#3f3f3f] bg-[#2a2a2a] p-3 text-xs leading-relaxed text-[#c5c5d2]"
+              >
+                This React artifact has no sandbox-ready preview file. Regenerate the project to include a live preview.
+              </p>
+            )}
             <div className="overflow-hidden rounded-xl border border-[#3f3f3f] bg-[#171717] shadow-xl">
               <div className="flex items-center justify-between border-b border-[#2f2f2f] bg-[#212121] px-4 py-2">
                 <span className="text-xs font-medium text-[#ececf1]">

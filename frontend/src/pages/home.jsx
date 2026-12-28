@@ -22,12 +22,13 @@ const shouldAutoOpenArtifact = (artifact, prompt = '') => {
     if (files.length < 2) return false;
 
     const normalizedPrompt = prompt.toLowerCase();
-    const isSimpleCodeRequest = /\b(dsa|leetcode|algorithm|data structures?|binary tree|linked list|dynamic programming|component|snippet)\b/.test(normalizedPrompt);
-    if (isSimpleCodeRequest) return false;
-
     const hasHtmlPreview = files.some(file => /\.html?$/i.test(file.name || ''));
     const isProjectRequest = /\b(project|app|application|website|web|dashboard|tool|game|calculator|converter|portfolio|landing page|login page|full[- ]stack|frontend|backend)\b/.test(normalizedPrompt);
+    const isDsaExercise = /\b(dsa|leetcode|algorithm|data structures?|binary tree|linked list|dynamic programming)\b/.test(normalizedPrompt);
+    const isStandaloneComponent = /\b(component|snippet)\b/.test(normalizedPrompt)
+        && !/\b(app|application|website|web|dashboard|tool|game|project|portfolio|landing page|login page|full[- ]stack)\b/.test(normalizedPrompt);
 
+    if (isDsaExercise || isStandaloneComponent) return false;
     return hasHtmlPreview || isProjectRequest;
 };
 
@@ -101,6 +102,7 @@ const Dashboard = ({ userData }) => {
     // Select existing conversation
     const handleSelectConversation = async (id) => {
         const conversation = conversations.find(c => c._id === id);
+        dispatch(setMessages([]));
         dispatch(setSelectedConversation(conversation));
         setArtifact(null);
     };
@@ -150,7 +152,8 @@ const Dashboard = ({ userData }) => {
                 role: 'assistant', 
                 content: response.aiResponse,
                 images: response.images || [],
-                artifacts: responseArtifacts
+                artifacts: responseArtifacts,
+                animateTyping: true
             };
             visibleMessages = [...visibleMessages, assistantMessage];
             dispatch(setMessages(visibleMessages));

@@ -21,7 +21,7 @@ export const router = async (state) => {
 
     const prompt = state.prompt.toLowerCase();
     const requestsWebProject = /\b(create|build|make|implement|generate)\b/.test(prompt)
-        && /\b(calculator|converter|html|css|javascript|website|web\s?page|web\s?app)\b/.test(prompt);
+        && /\b(calculator|converter|html|css|javascript|react|vite|website|web\s?page|web\s?app)\b/.test(prompt);
     if (requestsWebProject) {
         return {
             ...state,

@@ -347,7 +347,7 @@ const GeneratedArtifact = ({ artifact, onOpenArtifact }) => {
   );
 };
 
-const MessageBubble = ({ role, content, userData, images = [], artifacts = [], onArtifactSelect }) => {
+const MessageBubble = ({ role, content, userData, images = [], artifacts = [], onArtifactSelect, animateTyping = false }) => {
   const isUser = role === 'user';
   const messageText = String(content ?? '');
   const [selectedImage, setSelectedImage] = useState(null);
@@ -423,7 +423,9 @@ const MessageBubble = ({ role, content, userData, images = [], artifacts = [], o
                 </p>
               ) : (
                 <div className="markdown-content min-w-0 text-[15px] leading-7 text-[#ececf1]">
-                  <TypingText key={messageText} text={messageText} />
+                  {animateTyping
+                    ? <TypingText key={messageText} text={messageText} />
+                    : <MarkdownResponse content={messageText} />}
                 </div>
               )}
               {!isUser && imageGallery}
