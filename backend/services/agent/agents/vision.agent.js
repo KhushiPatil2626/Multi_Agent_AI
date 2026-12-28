@@ -110,7 +110,7 @@ Every output must be visually descriptive, technically meaningful, creatively co
         const buffer = Buffer.from((await imageRes).data);
         const filename = `image-${Date.now()}.png`;
         await uploadToS3(filename, buffer, "image/png");
-        const downloadUrl = await getFromS3(filename, 24 * 60 * 60);
+        const downloadUrl = await getFromS3(filename,  60 * 10);
 
         return {
             ...state,

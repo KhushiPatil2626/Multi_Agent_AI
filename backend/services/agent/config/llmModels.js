@@ -56,9 +56,9 @@ export const getModel = async (agent) => {
             return getDeepseek();
         case "coding":
             return getDeepseek();
-        case "grok":
+        case "pdf":
             return getDeepseek();
-        case "router":
+        case "ppt":
             return getDeepseek();
         default:
             return getDeepseek();
