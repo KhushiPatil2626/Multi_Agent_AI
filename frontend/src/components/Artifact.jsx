@@ -150,6 +150,32 @@ const Artifact = ({ artifact, onClose }) => {
     }
   };
 
+  const handleOpenPreview = () => {
+    if (!previewDocument) return;
+
+    const previewSource = JSON.stringify(previewDocument).replace(/</g, '\\u003c');
+    const previewWindowDocument = `<!doctype html>
+      <html lang="en">
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Generated project preview</title>
+          <style>html,body,iframe{width:100%;height:100%;margin:0;border:0}body{overflow:hidden;background:#fff}</style>
+        </head>
+        <body>
+          <iframe id="preview" title="Generated project preview" sandbox="allow-scripts"></iframe>
+          <script>document.getElementById('preview').srcdoc=${previewSource};</script>
+        </body>
+      </html>`;
+    const previewUrl = URL.createObjectURL(new Blob([previewWindowDocument], { type: 'text/html' }));
+    const link = document.createElement('a');
+    link.href = previewUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(previewUrl), 60000);
+  };
+
   const handleDownload = () => {
     if (files.length > 0) {
       const file = files[activeFileIndex];
@@ -266,10 +292,17 @@ const Artifact = ({ artifact, onClose }) => {
           onPointerUp={stopResizing}
           onPointerCancel={stopResizing}
           onKeyDown={handleResizeKeyDown}
-          className={`absolute -left-0.5 top-0 z-20 h-full w-1 cursor-col-resize touch-none outline-none transition-colors focus-visible:bg-[#19c37d] ${
+          className={`group absolute -left-1.5 top-0 z-20 h-full w-3 cursor-col-resize touch-none outline-none transition-colors focus-visible:bg-[#19c37d]/10 ${
             isResizing ? 'bg-[#19c37d]/70' : 'hover:bg-[#19c37d]/60'
           }`}
-        />
+        >
+          <span
+            aria-hidden="true"
+            className={`absolute left-1/2 top-0 h-full w-px -translate-x-1/2 transition-colors ${
+              isResizing ? 'bg-[#19c37d]' : 'bg-[#3f3f3f] group-hover:bg-[#19c37d]'
+            }`}
+          />
+        </div>
       )}
       
       {/* Header */}
@@ -299,10 +332,14 @@ const Artifact = ({ artifact, onClose }) => {
           <div className="inline-flex rounded-lg border border-[#3f3f3f] bg-[#171717] p-1">
             <button
               type="button"
-              onClick={() => setActiveTab('preview')}
+              onClick={() => {
+                setActiveTab('preview');
+                handleOpenPreview();
+              }}
               className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                 activeTab === 'preview' ? 'bg-[#2f2f2f] text-[#ececf1]' : 'text-[#8e8ea0] hover:text-white'
               }`}
+              title="Show the preview here and open it in a new tab"
             >
               <RiEyeLine size={15} />
               Preview
@@ -451,10 +488,10 @@ const Artifact = ({ artifact, onClose }) => {
 
       {/* Actions */}
       <div className="border-t border-[#2f2f2f] bg-[#212121] p-3">
-        <div className="flex gap-2">
+        <div className="flex justify-center gap-2">
           <button
             onClick={handleCopy}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-[#3f3f3f] bg-[#2a2a2a] px-3 py-2.5 text-sm font-medium text-white transition-all hover:border-[#565869] hover:bg-[#323232]"
+            className="flex max-w-48 flex-1 items-center justify-center gap-2 rounded-lg border border-[#3f3f3f] bg-[#2a2a2a] px-3 py-2.5 text-sm font-medium text-white transition-all hover:border-[#565869] hover:bg-[#323232]"
           >
             {copied ? (
               <>
@@ -470,7 +507,7 @@ const Artifact = ({ artifact, onClose }) => {
           </button>
           <button
             onClick={handleDownload}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#19c37d] px-3 py-2.5 text-sm font-medium text-white shadow-lg transition-colors hover:bg-[#17b071]"
+            className="flex max-w-48 flex-1 items-center justify-center gap-2 rounded-lg bg-[#19c37d] px-3 py-2.5 text-sm font-medium text-white shadow-lg transition-colors hover:bg-[#17b071]"
           >
             <RiDownloadLine size={18} />
             Download

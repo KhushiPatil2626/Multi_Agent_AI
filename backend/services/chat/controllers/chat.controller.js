@@ -48,7 +48,7 @@ export const updateConversation = async(req,res)=>{
 export const saveMessage = async (req,res)=>{
     try {
         const {conversationId,role,content,images,artifacts} = req.body;
-        const message = await Message.create({conversationId,role,content,images});
+        const message = await Message.create({conversationId,role,content,images,artifacts});
         return res.status(200).json(message);
     } catch (error) {
          return res.status(500).json(`messages error : ${error}`);

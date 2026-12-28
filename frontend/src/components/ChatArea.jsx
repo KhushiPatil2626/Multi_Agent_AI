@@ -20,7 +20,7 @@ const agents = [
   { id: 'vision', name: 'Image', icon: HiOutlinePhoto, color: '#ec4899', description: 'Image generation' },
 ];
 
-const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
+const ChatArea = ({ onSendMessage, isLoading = false, thinkingSince, thinkingTask, userData, onArtifactSelect }) => {
   const [input, setInput] = useState('');
   const [isRecording, setIsRecording] = useState(false);
   const [voiceError, setVoiceError] = useState('');
@@ -200,48 +200,72 @@ const ChatArea = ({ onSendMessage, isLoading = false, userData }) => {
       <div className="flex-1 overflow-y-auto px-4 py-6">
         <MessagesList
           isLoading={isLoading}
-          agentName={selectedAgentData?.name || 'Auto'}
+          thinkingSince={thinkingSince}
+          thinkingTask={thinkingTask}
           userData={userData}
           onPromptSelect={setInput}
+          onArtifactSelect={onArtifactSelect}
         />
       </div>
 
       <div className="border-t border-[#2f2f2f] bg-[#212121]">
         <div className="mx-auto max-w-3xl px-4 py-4">
-          {/* Agent Selector - Horizontal scrollable row */}
-          <div className="mb-3 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-[#4a5568] scrollbar-track-transparent">
-            {agents.map((agent) => {
-              const AgentIcon = agent.icon;
-              const isSelected = selectedAgent === agent.id;
-              return (
-                <button
-                  key={agent.id}
-                  onClick={() => setSelectedAgent(agent.id)}
-                  className={`group relative flex flex-shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-all ${
-                    isSelected
-                      ? 'border-transparent shadow-md'
-                      : 'border-[#3f3f3f] bg-[#2a2a2a] text-[#8e8ea0] hover:border-[#4a4a4a] hover:bg-[#323232]'
-                  }`}
-                  style={isSelected ? { backgroundColor: agent.color + '15', borderColor: agent.color + '50' } : {}}
-                  title={agent.description}
-                >
-                  <AgentIcon 
-                    size={16} 
-                    style={{ color: isSelected ? agent.color : '#8e8ea0' }}
-                    className="transition-transform group-hover:scale-110" 
-                  />
-                  <span style={isSelected ? { color: agent.color } : {}} className="font-semibold">
-                    {agent.name}
-                  </span>
-                  {isSelected && (
-                    <div 
-                      className="absolute -bottom-1 left-1/2 h-1 w-1/2 -translate-x-1/2 rounded-full blur-sm" 
-                      style={{ backgroundColor: agent.color }} 
-                    />
-                  )}
-                </button>
-              );
-            })}
+          <div className="mb-3">
+            <div className="mb-2 flex items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8e8ea0]">Agent</span>
+              <span className="h-1 w-1 rounded-full bg-[#565869]" />
+              <span className="text-xs text-[#c5c5d2]">
+                {selectedAgentData?.description || 'Choose how AgentX responds'}
+              </span>
+            </div>
+            <div
+              role="group"
+              aria-label="Choose an agent"
+              className="flex items-stretch gap-2 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-[#4a5568] scrollbar-track-transparent"
+            >
+              {agents.map((agent) => {
+                const AgentIcon = agent.icon;
+                const isSelected = selectedAgent === agent.id;
+                return (
+                  <button
+                    key={agent.id}
+                    type="button"
+                    onClick={() => setSelectedAgent(agent.id)}
+                    aria-pressed={isSelected}
+                    className={`group relative flex min-w-[5.25rem] flex-shrink-0 flex-col items-center gap-1.5 rounded-xl border px-3 py-2 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19c37d]/70 ${
+                      isSelected
+                        ? 'text-[#ececf1] shadow-lg shadow-black/20'
+                        : 'border-[#3f3f3f] bg-[#262626] text-[#8e8ea0] hover:border-[#565869] hover:bg-[#2f2f2f] hover:text-[#ececf1]'
+                    }`}
+                    style={isSelected ? {
+                      background: `linear-gradient(145deg, ${agent.color}20, #2a2a2a 75%)`,
+                      borderColor: `${agent.color}75`,
+                      boxShadow: `0 0 0 1px ${agent.color}20, 0 8px 20px rgba(0, 0, 0, 0.18)`,
+                    } : undefined}
+                    title={agent.description}
+                  >
+                    <span
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border transition-colors"
+                      style={{
+                        color: isSelected ? agent.color : '#8e8ea0',
+                        backgroundColor: isSelected ? `${agent.color}20` : '#323232',
+                        borderColor: isSelected ? `${agent.color}40` : '#3f3f3f',
+                      }}
+                    >
+                      <AgentIcon size={17} className="transition-transform group-hover:scale-110" />
+                    </span>
+                    <span className="text-xs font-semibold">{agent.name}</span>
+                    {isSelected && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full"
+                        style={{ backgroundColor: agent.color }}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Image Previews */}

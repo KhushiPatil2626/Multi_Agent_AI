@@ -13,7 +13,7 @@ const classifyIntent = async (prompt) => {
     if (/\b(document|docstring|readme|jsdoc|add comments|write docs)\b/.test(p)) {
         return "documentation";
     }
-    if (/\b(write|create|build|make|implement|fix|add|refactor|debug|generate)\b.*\b(function|code|script|bug|feature|component|api|endpoint|calculator|website|web\s?page|web\s?app|html|css|javascript|frontend)\b/.test(p)) {
+    if (/\b(write|create|build|make|implement|fix|add|refactor|debug|generate)\b.*\b(function|code|script|bug|feature|component|api|endpoint|calculator|converter|website|web\s?page|web\s?app|html|css|javascript|frontend)\b/.test(p)) {
         return "code_generation";
     }
 

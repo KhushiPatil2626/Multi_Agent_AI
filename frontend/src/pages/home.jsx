@@ -17,6 +17,20 @@ import SideBar from "../components/SideBar";
 import ChatArea from "../components/ChatArea";
 import Artifact from "../components/Artifact";
 
+const shouldAutoOpenArtifact = (artifact, prompt = '') => {
+    const files = Array.isArray(artifact?.files) ? artifact.files : [];
+    if (files.length < 2) return false;
+
+    const normalizedPrompt = prompt.toLowerCase();
+    const isSimpleCodeRequest = /\b(dsa|leetcode|algorithm|data structures?|binary tree|linked list|dynamic programming|component|snippet)\b/.test(normalizedPrompt);
+    if (isSimpleCodeRequest) return false;
+
+    const hasHtmlPreview = files.some(file => /\.html?$/i.test(file.name || ''));
+    const isProjectRequest = /\b(project|app|application|website|web|dashboard|tool|game|calculator|converter|portfolio|landing page|login page|full[- ]stack|frontend|backend)\b/.test(normalizedPrompt);
+
+    return hasHtmlPreview || isProjectRequest;
+};
+
 // Dashboard Component
 const Dashboard = ({ userData }) => {
     const dispatch = useDispatch();
@@ -24,6 +38,8 @@ const Dashboard = ({ userData }) => {
     const { messages } = useSelector((state) => state.message);
     const [artifact, setArtifact] = useState(null);
     const [isLoading, setIsLoading] = useState(false);
+    const [thinkingSince, setThinkingSince] = useState(null);
+    const [thinkingTask, setThinkingTask] = useState('');
 
     // Load conversations on mount
     useEffect(() => {
@@ -36,20 +52,41 @@ const Dashboard = ({ userData }) => {
 
     // Load messages when conversation changes
     useEffect(() => {
+        let cancelled = false;
         const getMesg = async () => {
             if (selectedConversation) {
                 const data = await getMessages(selectedConversation._id);
                 const formattedMessages = data.map(msg => ({
+                    _id: msg._id,
+                    createdAt: msg.createdAt,
                     role: msg.role,
                     content: msg.content,
-                    images: msg.images || []
+                    images: msg.images || [],
+                    artifacts: Array.isArray(msg.artifacts) ? msg.artifacts : []
                 })).reverse();
+                if (cancelled) return;
                 dispatch(setMessages(formattedMessages));
+                let latestArtifact = null;
+                for (let index = formattedMessages.length - 1; index >= 0 && !latestArtifact; index -= 1) {
+                    const currentMessage = formattedMessages[index];
+                    if (currentMessage.role !== 'assistant' || currentMessage.artifacts.length === 0) continue;
+
+                    const userPrompt = [...formattedMessages.slice(0, index)]
+                        .reverse()
+                        .find(msg => msg.role === 'user')
+                        ?.content || '';
+                    latestArtifact = currentMessage.artifacts.find(item => shouldAutoOpenArtifact(item, userPrompt)) || null;
+                }
+                setArtifact(latestArtifact);
             } else {
                 dispatch(setMessages([]));
+                setArtifact(null);
             }
         }
         getMesg();
+        return () => {
+            cancelled = true;
+        };
     }, [dispatch, selectedConversation]);
 
     // Create new conversation
@@ -73,6 +110,10 @@ const Dashboard = ({ userData }) => {
         let conversation = selectedConversation;
         let visibleMessages = messages;
         setIsLoading(true);
+        setThinkingSince(Date.now());
+        const requestText = message.trim().replace(/\s+/g, ' ');
+        const taskSummary = requestText.length > 100 ? `${requestText.slice(0, 97)}...` : requestText;
+        setThinkingTask(taskSummary || `Analyzing ${images.length} uploaded image${images.length === 1 ? '' : 's'}`);
 
         try {
             if (!conversation) {
@@ -87,6 +128,7 @@ const Dashboard = ({ userData }) => {
 
             // Create user message with images if present
             const newUserMessage = { 
+                id: `local-${Date.now()}-${Math.random().toString(36).slice(2)}`,
                 role: 'user', 
                 content: message || 'Sent an image',
                 images: images.length > 0 ? images.map(img => URL.createObjectURL(img)) : undefined
@@ -100,11 +142,15 @@ const Dashboard = ({ userData }) => {
                 agent,
                 images: images
             });
+            console.info('[AgentX] Routed to agent:', response.agent || 'unknown');
 
+            const responseArtifacts = Array.isArray(response.artifacts) ? response.artifacts : [];
             const assistantMessage = { 
+                id: `local-${Date.now()}-${Math.random().toString(36).slice(2)}`,
                 role: 'assistant', 
                 content: response.aiResponse,
-                images: response.images || []
+                images: response.images || [],
+                artifacts: responseArtifacts
             };
             visibleMessages = [...visibleMessages, assistantMessage];
             dispatch(setMessages(visibleMessages));
@@ -122,11 +168,10 @@ const Dashboard = ({ userData }) => {
             }
 
             // Handle artifacts from coding agent or other agents
-            if (response.artifacts && response.artifacts.length > 0) {
-                console.log("Artifacts received:", response.artifacts);
-                // Show the first artifact (can be extended to show multiple)
-                const firstArtifact = response.artifacts[0];
-                setArtifact(firstArtifact);
+            if (responseArtifacts.length > 0) {
+                console.log("Artifacts received:", responseArtifacts);
+                const artifactToOpen = responseArtifacts.find(item => shouldAutoOpenArtifact(item, message));
+                setArtifact(artifactToOpen || null);
             }
         } catch (error) {
             console.error(
@@ -134,12 +179,15 @@ const Dashboard = ({ userData }) => {
                 error.response?.data || error.message || error
             );
             const errorMessage = {
+                id: `local-${Date.now()}-${Math.random().toString(36).slice(2)}`,
                 role: 'assistant',
                 content: 'Sorry, I encountered an error. Please try again.'
             };
             dispatch(setMessages([...visibleMessages, errorMessage]));
         } finally {
             setIsLoading(false);
+            setThinkingSince(null);
+            setThinkingTask('');
         }
     };
 
@@ -161,11 +209,14 @@ const Dashboard = ({ userData }) => {
                 onLogout={handleLogout}
                 userData={userData}
             />
-            <div className="flex-1">
+            <div className="min-w-0 flex-1 overflow-hidden">
                 <ChatArea
                     onSendMessage={handleSendMessage}
                     isLoading={isLoading}
+                    thinkingSince={thinkingSince}
+                    thinkingTask={thinkingTask}
                     userData={userData}
+                    onArtifactSelect={setArtifact}
                 />
             </div>
             {artifact && (

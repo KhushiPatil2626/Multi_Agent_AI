@@ -62,6 +62,7 @@ export const agent = async (req, res) => {
             aiResponse: response,
             images,
             artifacts,
+            agent: result.agent ?? null,
             detectedIntent: result.detectedIntent ?? null,
         });
 

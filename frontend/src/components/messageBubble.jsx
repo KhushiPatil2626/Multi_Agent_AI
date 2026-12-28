@@ -1,7 +1,9 @@
 import { Children, createContext, isValidElement, useContext, useState, useEffect } from 'react';
-import { RiCodeSSlashLine, RiRobot2Line, RiCloseLine } from 'react-icons/ri';
+import { RiCodeSSlashLine, RiRobot2Line, RiCloseLine, RiExternalLinkLine } from 'react-icons/ri';
 import { IoCopyOutline, IoCheckmarkOutline } from 'react-icons/io5';
 import ReactMarkdown from 'react-markdown';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
 import 'highlight.js/styles/github-dark.css';
@@ -75,6 +77,89 @@ const MarkdownCode = ({ className, children }) => {
     </code>
   );
 };
+
+const markdownComponents = {
+  code: MarkdownCode,
+  pre({ children }) {
+    return (
+      <CodeBlockContext.Provider value>
+        <CodeBlock>{children}</CodeBlock>
+      </CodeBlockContext.Provider>
+    );
+  },
+  p({ children }) {
+    return <p className="mb-3 last:mb-0 leading-7">{children}</p>;
+  },
+  ul({ children }) {
+    return <ul className="my-3 ml-6 list-disc space-y-1.5">{children}</ul>;
+  },
+  ol({ children }) {
+    return <ol className="my-3 ml-6 list-decimal space-y-1.5">{children}</ol>;
+  },
+  li({ children }) {
+    return <li className="pl-1 leading-7">{children}</li>;
+  },
+  strong({ children }) {
+    return <strong className="font-bold text-white">{children}</strong>;
+  },
+  em({ children }) {
+    return <em className="italic">{children}</em>;
+  },
+  h1({ children }) {
+    return <h1 className="mb-3 mt-6 text-2xl font-bold first:mt-0">{children}</h1>;
+  },
+  h2({ children }) {
+    return <h2 className="mb-2 mt-5 text-xl font-bold first:mt-0">{children}</h2>;
+  },
+  h3({ children }) {
+    return <h3 className="mb-2 mt-4 text-lg font-bold first:mt-0">{children}</h3>;
+  },
+  blockquote({ children }) {
+    return (
+      <blockquote className="my-4 border-l-2 border-[#19c37d] pl-4 text-[#c5c5d2]">
+        {children}
+      </blockquote>
+    );
+  },
+  a({ children, href }) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#7ab8f5] underline-offset-4 hover:underline">
+        {children}
+      </a>
+    );
+  },
+  table({ children }) {
+    return (
+      <div className="my-4 overflow-x-auto">
+        <table className="min-w-full border-collapse border border-[#3f3f3f]">
+          {children}
+        </table>
+      </div>
+    );
+  },
+  thead({ children }) {
+    return <thead className="bg-[#2f2f2f]">{children}</thead>;
+  },
+  th({ children }) {
+    return <th className="border border-[#3f3f3f] px-3 py-2 text-left font-bold">{children}</th>;
+  },
+  td({ children }) {
+    return <td className="border border-[#3f3f3f] px-3 py-2 align-top">{children}</td>;
+  },
+  hr() {
+    return <hr className="my-5 border-[#3f3f3f]" />;
+  },
+};
+
+const MarkdownResponse = ({ content }) => (
+  <ReactMarkdown
+    remarkPlugins={[remarkGfm]}
+    rehypePlugins={[rehypeHighlight]}
+    components={markdownComponents}
+  >
+    {content}
+  </ReactMarkdown>
+);
 
 // Image component with skeleton loading and modal viewer
 const ImageWithLoading = ({ src, alt, onClick }) => {
@@ -162,35 +247,110 @@ const ImageModal = ({ src, alt, onClose }) => {
 
 // Typing animation component
 const TypingText = ({ text }) => {
-  const [displayedText, setDisplayedText] = useState('');
   const [currentIndex, setCurrentIndex] = useState(0);
 
   useEffect(() => {
-    if (currentIndex < text.length) {
-      const timeout = setTimeout(() => {
-        setDisplayedText(prev => prev + text[currentIndex]);
-        setCurrentIndex(prev => prev + 1);
-      }, 3); // Very fast typing speed (3ms per character)
-      return () => clearTimeout(timeout);
-    }
+    if (currentIndex >= text.length) return undefined;
+
+    const charactersPerTick = Math.max(1, Math.ceil(text.length / 200));
+    const timeout = setTimeout(() => {
+      setCurrentIndex((index) => Math.min(index + charactersPerTick, text.length));
+    }, charactersPerTick * 3);
+    return () => clearTimeout(timeout);
   }, [currentIndex, text]);
 
-  return displayedText;
+  return <MarkdownResponse content={text.slice(0, currentIndex)} />;
 };
 
-const MessageBubble = ({ role, content, userData, images = [] }) => {
+const getCodeLanguage = (filename = '') => {
+  const extension = filename.split('.').pop()?.toLowerCase();
+  const languages = {
+    c: 'c',
+    cpp: 'cpp',
+    css: 'css',
+    html: 'html',
+    java: 'java',
+    js: 'javascript',
+    json: 'json',
+    jsx: 'jsx',
+    md: 'markdown',
+    py: 'python',
+    ts: 'typescript',
+    tsx: 'tsx',
+  };
+  return languages[extension] || 'javascript';
+};
+
+const GeneratedArtifact = ({ artifact, onOpenArtifact }) => {
+  const files = Array.isArray(artifact.files) ? artifact.files : [];
+  const [selectedFile, setSelectedFile] = useState(0);
+  const activeFile = files[Math.min(selectedFile, Math.max(0, files.length - 1))];
+
+  if (files.length === 0) return null;
+
+  return (
+    <section className="mt-5 overflow-hidden rounded-2xl border border-[#3f3f3f] bg-[#171717]">
+      <div className="flex items-center justify-between gap-3 border-b border-[#3f3f3f] px-4 py-3">
+        <div className="flex min-w-0 items-center gap-2 text-sm font-medium text-[#ececf1]">
+          <RiCodeSSlashLine size={17} className="flex-shrink-0 text-[#19c37d]" />
+          <span className="truncate">{artifact.title || 'Generated files'}</span>
+          <span className="flex-shrink-0 text-xs text-[#8e8ea0]">{files.length} files</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => onOpenArtifact?.(artifact)}
+          className="flex flex-shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#8e8ea0] transition-colors hover:bg-[#2f2f2f] hover:text-white"
+          aria-label="Open generated files in artifact viewer"
+        >
+          <RiExternalLinkLine size={14} />
+          Open viewer
+        </button>
+      </div>
+
+      {files.length > 1 && (
+        <div className="flex gap-1 overflow-x-auto border-b border-[#3f3f3f] px-2 py-2">
+          {files.map((file, index) => (
+            <button
+              key={file.name || index}
+              type="button"
+              onClick={() => setSelectedFile(index)}
+              className={`flex-shrink-0 rounded-lg px-3 py-1.5 text-xs transition-colors ${
+                selectedFile === index
+                  ? 'bg-[#2f2f2f] text-[#ececf1]'
+                  : 'text-[#8e8ea0] hover:bg-[#2f2f2f] hover:text-white'
+              }`}
+            >
+              {file.name || `File ${index + 1}`}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="max-h-96 overflow-auto">
+        <SyntaxHighlighter
+          language={getCodeLanguage(activeFile?.name)}
+          style={vscDarkPlus}
+          customStyle={{
+            margin: 0,
+            padding: '1rem',
+            background: '#171717',
+            fontSize: '13px',
+            lineHeight: '1.6',
+          }}
+          showLineNumbers
+          wrapLongLines
+        >
+          {activeFile?.content || ''}
+        </SyntaxHighlighter>
+      </div>
+    </section>
+  );
+};
+
+const MessageBubble = ({ role, content, userData, images = [], artifacts = [], onArtifactSelect }) => {
   const isUser = role === 'user';
+  const messageText = String(content ?? '');
   const [selectedImage, setSelectedImage] = useState(null);
-  const [shouldAnimate, setShouldAnimate] = useState(!isUser);
-  
-  useEffect(() => {
-    if (!isUser) {
-      // Reset animation for new messages - faster completion
-      setShouldAnimate(true);
-      const timer = setTimeout(() => setShouldAnimate(false), content.length * 3 + 50);
-      return () => clearTimeout(timer);
-    }
-  }, [content, isUser]);
 
   const imageSources = images
     .map((image) => typeof image === 'string' ? image : image?.url)
@@ -263,91 +423,17 @@ const MessageBubble = ({ role, content, userData, images = [] }) => {
                 </p>
               ) : (
                 <div className="markdown-content min-w-0 text-[15px] leading-7 text-[#ececf1]">
-                  {shouldAnimate ? (
-                    <TypingText text={String(content ?? '')} />
-                  ) : (
-                    <ReactMarkdown
-                      remarkPlugins={[remarkGfm]}
-                      rehypePlugins={[rehypeHighlight]}
-                      components={{
-                        code: MarkdownCode,
-                        pre({ children }) {
-                          return (
-                            <CodeBlockContext.Provider value>
-                              <CodeBlock>{children}</CodeBlock>
-                            </CodeBlockContext.Provider>
-                          );
-                        },
-                        p({ children }) {
-                          return <p className="mb-3 last:mb-0 leading-7">{children}</p>;
-                        },
-                        ul({ children }) {
-                          return <ul className="my-3 ml-6 list-disc space-y-1.5">{children}</ul>;
-                        },
-                        ol({ children }) {
-                          return <ol className="my-3 ml-6 list-decimal space-y-1.5">{children}</ol>;
-                        },
-                        li({ children }) {
-                          return <li className="pl-1 leading-7">{children}</li>;
-                        },
-                        strong({ children }) {
-                          return <strong className="font-bold text-white">{children}</strong>;
-                        },
-                        em({ children }) {
-                          return <em className="italic">{children}</em>;
-                        },
-                        h1({ children }) {
-                          return <h1 className="mb-3 mt-6 text-2xl font-bold first:mt-0">{children}</h1>;
-                        },
-                        h2({ children }) {
-                          return <h2 className="mb-2 mt-5 text-xl font-bold first:mt-0">{children}</h2>;
-                        },
-                        h3({ children }) {
-                          return <h3 className="mb-2 mt-4 text-lg font-bold first:mt-0">{children}</h3>;
-                        },
-                        blockquote({ children }) {
-                          return (
-                            <blockquote className="my-4 border-l-2 border-[#19c37d] pl-4 text-[#c5c5d2]">
-                              {children}
-                            </blockquote>
-                          );
-                        },
-                        a({ children, href }) {
-                          return (
-                            <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#7ab8f5] underline-offset-4 hover:underline">
-                              {children}
-                            </a>
-                          );
-                        },
-                        table({ children }) {
-                          return (
-                            <div className="my-4 overflow-x-auto">
-                              <table className="min-w-full border-collapse border border-[#3f3f3f]">
-                                {children}
-                              </table>
-                            </div>
-                          );
-                        },
-                        thead({ children }) {
-                          return <thead className="bg-[#2f2f2f]">{children}</thead>;
-                        },
-                        th({ children }) {
-                          return <th className="border border-[#3f3f3f] px-3 py-2 text-left font-bold">{children}</th>;
-                        },
-                        td({ children }) {
-                          return <td className="border border-[#3f3f3f] px-3 py-2 align-top">{children}</td>;
-                        },
-                        hr() {
-                          return <hr className="my-5 border-[#3f3f3f]" />;
-                        },
-                      }}
-                    >
-                      {String(content ?? '')}
-                    </ReactMarkdown>
-                  )}
+                  <TypingText key={messageText} text={messageText} />
                 </div>
               )}
               {!isUser && imageGallery}
+              {!isUser && artifacts.map((artifact, index) => (
+                <GeneratedArtifact
+                  key={artifact.id || `${artifact.type || 'artifact'}-${index}`}
+                  artifact={artifact}
+                  onOpenArtifact={onArtifactSelect}
+                />
+              ))}
             </div>
           </div>
         </div>

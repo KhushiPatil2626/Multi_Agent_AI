@@ -2,6 +2,11 @@ import { getModel } from "../config/llmModels.js";
 
 const supportedAgents = new Set(["chat", "search", "coding", "pdf", "ppt", "vision"]);
 
+const logSelectedAgent = (agent) => {
+    console.info(`[Agent Router] Selected agent: ${agent}`);
+    return agent;
+};
+
 export const router = async (state) => {
     const requestedAgent = state.agent?.trim().toLowerCase();
     if (requestedAgent && requestedAgent !== "auto") {
@@ -10,17 +15,17 @@ export const router = async (state) => {
         }
         return {
             ...state,
-            agent: requestedAgent
+            agent: logSelectedAgent(requestedAgent)
         }
     }
 
     const prompt = state.prompt.toLowerCase();
     const requestsWebProject = /\b(create|build|make|implement|generate)\b/.test(prompt)
-        && /\b(calculator|html|css|javascript|website|web\s?page|web\s?app)\b/.test(prompt);
+        && /\b(calculator|converter|html|css|javascript|website|web\s?page|web\s?app)\b/.test(prompt);
     if (requestsWebProject) {
         return {
             ...state,
-            agent: "coding"
+            agent: logSelectedAgent("coding")
         };
     }
 
@@ -64,8 +69,9 @@ User prompt: ${state.prompt}
     const response = await llm.invoke(routingPrompt);
 
 
+    const selectedAgent = response.content.trim().toLowerCase();
     return {
         ...state,
-        agent: response.content.trim().toLowerCase(),
+        agent: logSelectedAgent(selectedAgent),
     }
 }
