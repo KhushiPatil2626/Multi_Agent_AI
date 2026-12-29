@@ -1,6 +1,6 @@
 import { getModel } from "../config/llmModels.js";
 
-const supportedAgents = new Set(["chat", "search", "coding", "pdf", "ppt", "vision"]);
+const supportedAgents = new Set(["chat", "search", "coding", "pdf", "pdfrag", "ppt", "vision"]);
 
 const logSelectedAgent = (agent) => {
     console.info(`[Agent Router] Selected agent: ${agent}`);
@@ -8,6 +8,21 @@ const logSelectedAgent = (agent) => {
 };
 
 export const router = async (state) => {
+    const mimeType = state.file?.mimetype ?? state.file?.mimeType;
+    if (mimeType === "application/pdf") {
+        return {
+            ...state,
+            agent: logSelectedAgent("pdfRag")
+        };
+    }
+
+    if (mimeType?.startsWith("image/")) {
+        return {
+            ...state,
+            agent: "imageAnalyzer"
+        };
+    }
+
     const requestedAgent = state.agent?.trim().toLowerCase();
     if (requestedAgent && requestedAgent !== "auto") {
         if (!supportedAgents.has(requestedAgent)) {
@@ -15,7 +30,7 @@ export const router = async (state) => {
         }
         return {
             ...state,
-            agent: logSelectedAgent(requestedAgent)
+            agent: logSelectedAgent(requestedAgent === "pdfrag" ? "pdfRag" : requestedAgent)
         }
     }
 

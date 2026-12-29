@@ -63,6 +63,7 @@ const Dashboard = ({ userData }) => {
                     role: msg.role,
                     content: msg.content,
                     images: msg.images || [],
+                    attachments: msg.attachments || [],
                     artifacts: Array.isArray(msg.artifacts) ? msg.artifacts : []
                 })).reverse();
                 if (cancelled) return;
@@ -108,14 +109,16 @@ const Dashboard = ({ userData }) => {
     };
 
     // Send message
-    const handleSendMessage = async (message, images = [], agent = 'auto') => {
+    const handleSendMessage = async (message, images = [], agent = 'auto', file = null) => {
         let conversation = selectedConversation;
         let visibleMessages = messages;
         setIsLoading(true);
         setThinkingSince(Date.now());
         const requestText = message.trim().replace(/\s+/g, ' ');
         const taskSummary = requestText.length > 100 ? `${requestText.slice(0, 97)}...` : requestText;
-        setThinkingTask(taskSummary || `Analyzing ${images.length} uploaded image${images.length === 1 ? '' : 's'}`);
+        setThinkingTask(taskSummary || (file
+            ? `Reading ${file.name}`
+            : `Analyzing ${images.length} uploaded image${images.length === 1 ? '' : 's'}`));
 
         try {
             if (!conversation) {
@@ -132,8 +135,13 @@ const Dashboard = ({ userData }) => {
             const newUserMessage = { 
                 id: `local-${Date.now()}-${Math.random().toString(36).slice(2)}`,
                 role: 'user', 
-                content: message || 'Sent an image',
-                images: images.length > 0 ? images.map(img => URL.createObjectURL(img)) : undefined
+                content: message || (file
+                    ? `${file.name.toLowerCase().endsWith('.pdf') ? 'Summarize PDF' : 'Uploaded PowerPoint'}: ${file.name}`
+                    : 'Sent an image'),
+                images: images.length > 0 ? images.map(img => URL.createObjectURL(img)) : undefined,
+                attachments: file
+                    ? [{ name: file.name, contentType: file.type, size: file.size }]
+                    : []
             };
             visibleMessages = [...visibleMessages, newUserMessage];
             dispatch(setMessages(visibleMessages));
@@ -142,7 +150,8 @@ const Dashboard = ({ userData }) => {
                 prompt: message,
                 conversationId: conversation._id,
                 agent,
-                images: images
+                images,
+                file,
             });
             console.info('[AgentX] Routed to agent:', response.agent || 'unknown');
 
@@ -159,7 +168,11 @@ const Dashboard = ({ userData }) => {
             dispatch(setMessages(visibleMessages));
 
             if (conversation.title === "New Chat") {
-                const title = message ? message.substring(0, 50) : 'Image conversation';
+                const title = message
+                    ? message.substring(0, 50)
+                    : file
+                        ? `${file.name.toLowerCase().endsWith('.pdf') ? 'PDF' : 'PPT'}: ${file.name}`
+                        : 'Image conversation';
                 await api.post('/api/chat/update-conversation', {
                     id: conversation._id,
                     title

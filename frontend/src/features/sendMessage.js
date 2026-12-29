@@ -1,21 +1,22 @@
 import api from "../utils/axios";
 
-async function sendMessage({ prompt, conversationId, agent = 'auto', images = [] }) {
-    if ((!prompt?.trim() && images.length === 0) || !conversationId) {
-        throw new Error("A message or image and conversation are required.");
+async function sendMessage({ prompt, conversationId, agent = 'auto', images = [], file = null }) {
+    if ((!prompt?.trim() && images.length === 0 && !file) || !conversationId) {
+        throw new Error("A message or attachment and conversation are required.");
     }
 
     let data;
     try {
-        // If images are present, use FormData for multipart upload
-        if (images.length > 0) {
+        if (images.length > 0 || file) {
             const formData = new FormData();
             formData.append('prompt', prompt || '');
             formData.append('conversationId', conversationId);
             formData.append('agent', agent);
-            
-            // Append all images
-            images.forEach((image, index) => {
+
+            if (file) {
+                formData.append('file', file);
+            }
+            images.forEach((image) => {
                 formData.append('images', image);
             });
 

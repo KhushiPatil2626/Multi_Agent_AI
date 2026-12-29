@@ -1,25 +1,44 @@
 import axios from "axios";
+import { unlink } from "fs/promises";
 import { graph } from "../graph/graph.js";
 import { addMessage } from "../config/memory.js";
 
 export const agent = async (req, res) => {
     let stage = "validating the request";
+    const uploadedFiles = Object.values(req.files || {}).flat();
+    const files = req.files?.images || [];
+    const file = req.files?.file?.[0] || files[0];
     try {
-        const { prompt, conversationId, agent = "auto" } = req.body;
-
-        if (!prompt?.trim() || !conversationId) {
-            return res.status(400).json({ message: "A prompt and conversationId are required." });
+        const { conversationId, agent = "auto" } = req.body;
+        const prompt = req.body.prompt?.trim()
+            || (file?.mimetype === "application/pdf"
+                ? "Summarize this PDF."
+                : file?.mimetype?.startsWith("image/")
+                    ? "Analyze this image in detail."
+                    : file && /\.(ppt|pptx)$/i.test(file.originalname)
+                        ? `I uploaded this PowerPoint file: ${file.originalname}.`
+                        : "");
+        if (!prompt || !conversationId) {
+            return res.status(400).json({ message: "A prompt or supported file and conversationId are required." });
         }
-        const supportedAgents = new Set(["auto", "chat", "search", "coding", "pdf", "ppt", "vision"]);
+        const supportedAgents = new Set(["auto", "chat", "search", "coding", "pdf", "pdfRag", "ppt", "vision"]);
         if (!supportedAgents.has(agent)) {
             return res.status(400).json({ message: "The selected agent is not supported." });
         }
 
         stage = "saving the user message";
+        const attachments = file
+            ? [{
+                name: file.originalname,
+                contentType: file.mimetype,
+                size: file.size,
+            }]
+            : [];
         await axios.post(`${process.env.CHAT_SERVICE}/save-message`, {
             conversationId,
             role: "user",
             content: prompt,
+            attachments,
         });
 
         stage = "updating the user message cache";
@@ -30,6 +49,8 @@ export const agent = async (req, res) => {
             prompt,
             conversationId,
             agent,
+            file,
+            files,
         });
 
         stage = "validating the agent response";
@@ -74,5 +95,15 @@ export const agent = async (req, res) => {
             response.detail = error.message;
         }
         return res.status(500).json(response);
+    } finally {
+        for (const uploadedFile of uploadedFiles) {
+            try {
+                await unlink(uploadedFile.path);
+            } catch (error) {
+                if (error.code !== "ENOENT") {
+                    console.error("Unable to remove uploaded file:", error);
+                }
+            }
+        }
     }
 };

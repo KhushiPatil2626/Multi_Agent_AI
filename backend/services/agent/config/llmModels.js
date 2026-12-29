@@ -49,16 +49,20 @@ const getDeepseek = (maxTokens = 2500) => {
 export const getModel = async (agent) => {
     switch (agent) {
         case "chat":
-            return getDeepseek();
+            return getGrok();
         case "search":
-            return getDeepseek();
+            return getGrok();
         case "image":
-            return getDeepseek();
+            return getGemini();
         case "pdf":
+        case "pdfRag":
+            return getDeepseek()
         case "ppt":
             return getDeepseek(6000);
         case "coding":
             return getDeepseek();
+        case "imageAnalyzer":
+            return getGemini();
         default:
             return getDeepseek();
     }

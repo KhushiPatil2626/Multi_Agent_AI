@@ -10,4 +10,6 @@ export const agentState = Annotation.Root({
     artifacts: Annotation(),
     detectedIntent: Annotation(),
     type: Annotation(),
+    file : Annotation(),
+    files: Annotation(),
 });

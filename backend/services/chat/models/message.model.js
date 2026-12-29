@@ -10,6 +10,12 @@ const artifactSchema = mongoose.Schema({
     files : [fileSchema]
 },{_id : false})
 
+const attachmentSchema = mongoose.Schema({
+    name : String,
+    contentType : String,
+    size : Number,
+},{_id : false})
+
 const messageSchema = new mongoose.Schema({
     conversationId : {
         type : mongoose.Schema.Types.ObjectId,
@@ -21,6 +27,7 @@ const messageSchema = new mongoose.Schema({
     },
     content : String,
     images : [String],
+    attachments : [attachmentSchema],
     artifacts : [artifactSchema],
 
 },{timestamps : true})

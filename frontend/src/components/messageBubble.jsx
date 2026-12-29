@@ -1,5 +1,5 @@
 import { Children, createContext, isValidElement, useContext, useState, useEffect } from 'react';
-import { RiCodeSSlashLine, RiRobot2Line, RiCloseLine, RiExternalLinkLine } from 'react-icons/ri';
+import { RiCodeSSlashLine, RiRobot2Line, RiCloseLine, RiExternalLinkLine, RiFilePdf2Line, RiFilePpt2Line, RiFileTextLine } from 'react-icons/ri';
 import { IoCopyOutline, IoCheckmarkOutline } from 'react-icons/io5';
 import ReactMarkdown from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
@@ -213,6 +213,32 @@ const ImageWithLoading = ({ src, alt, onClick }) => {
   );
 };
 
+const FileAttachment = ({ attachment }) => {
+  const extension = attachment.name.split('.').pop()?.toLowerCase();
+  const Icon = extension === 'pdf'
+    ? RiFilePdf2Line
+    : ['ppt', 'pptx'].includes(extension)
+      ? RiFilePpt2Line
+      : RiFileTextLine;
+  const sizeLabel = Number.isFinite(attachment.size) && attachment.size > 0
+    ? `${Math.max(1, Math.round(attachment.size / 1024))} KB`
+    : '';
+
+  return (
+    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-[#565656] bg-[#252525] px-3 py-2.5">
+      <Icon size={22} className={extension === 'pdf' ? 'flex-shrink-0 text-red-400' : 'flex-shrink-0 text-orange-400'} />
+      <div className="min-w-0">
+        <p className="truncate text-sm font-medium text-[#ececf1]" title={attachment.name}>
+          {attachment.name}
+        </p>
+        <p className="text-xs uppercase text-[#8e8ea0]">
+          {[extension, sizeLabel].filter(Boolean).join(' · ')}
+        </p>
+      </div>
+    </div>
+  );
+};
+
 // Image Modal Viewer
 const ImageModal = ({ src, alt, onClose }) => {
   useEffect(() => {
@@ -347,11 +373,14 @@ const GeneratedArtifact = ({ artifact, onOpenArtifact }) => {
   );
 };
 
-const MessageBubble = ({ role, content, userData, images = [], artifacts = [], onArtifactSelect, animateTyping = false }) => {
+const MessageBubble = ({ role, content, userData, images = [], attachments = [], artifacts = [], onArtifactSelect, animateTyping = false }) => {
   const isUser = role === 'user';
   const messageText = String(content ?? '');
   const [selectedImage, setSelectedImage] = useState(null);
 
+  const fileAttachments = attachments.filter((attachment) => (
+    attachment && typeof attachment.name === 'string' && attachment.name
+  ));
   const imageSources = images
     .map((image) => typeof image === 'string' ? image : image?.url)
     .filter((src) => typeof src === 'string' && src.length > 0);
@@ -417,6 +446,16 @@ const MessageBubble = ({ role, content, userData, images = [], artifacts = [], o
               )}
 
               {isUser && imageGallery}
+              {isUser && fileAttachments.length > 0 && (
+                <div className="mb-3 space-y-2">
+                  {fileAttachments.map((attachment, index) => (
+                    <FileAttachment
+                      key={`${attachment.name || 'attachment'}-${index}`}
+                      attachment={attachment}
+                    />
+                  ))}
+                </div>
+              )}
               {isUser ? (
                 <p className="whitespace-pre-wrap break-words text-[15px] leading-7 text-[#ececf1]">
                   {String(content ?? '')}

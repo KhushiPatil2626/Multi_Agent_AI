@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { RiSendPlane2Fill, RiAttachment2, RiMicLine, RiStopCircleLine, RiImageAddLine, RiCloseLine, RiGlobalLine } from 'react-icons/ri';
+import { RiSendPlane2Fill, RiAttachment2, RiMicLine, RiStopCircleLine, RiImageAddLine, RiCloseLine, RiGlobalLine, RiFilePdf2Line, RiFilePpt2Line } from 'react-icons/ri';
 import { 
   HiOutlineSparkles, 
   HiOutlineChatBubbleLeftRight, 
@@ -16,6 +16,7 @@ const agents = [
   { id: 'search', name: 'Search', icon: RiGlobalLine, color: '#06b6d4', description: 'Web search and image results' },
   { id: 'coding', name: 'Code', icon: HiOutlineCodeBracket, color: '#8b5cf6', description: 'Coding assistant' },
   { id: 'pdf', name: 'PDF', icon: HiOutlineDocumentText, color: '#ef4444', description: 'PDF analysis' },
+  { id: 'pdfRag', name: 'PDF Chat', icon: HiOutlineDocumentText, color: '#f97316', description: 'Ask questions about uploaded PDFs' },
   { id: 'ppt', name: 'PPT', icon: HiOutlinePresentationChartBar, color: '#f59e0b', description: 'Presentations' },
   { id: 'vision', name: 'Image', icon: HiOutlinePhoto, color: '#ec4899', description: 'Image generation' },
 ];
@@ -26,6 +27,7 @@ const ChatArea = ({ onSendMessage, isLoading = false, thinkingSince, thinkingTas
   const [voiceError, setVoiceError] = useState('');
   const [selectedAgent, setSelectedAgent] = useState('auto');
   const [selectedImages, setSelectedImages] = useState([]);
+  const [selectedFile, setSelectedFile] = useState(null);
   const [imagePreviewUrls, setImagePreviewUrls] = useState([]);
   const textareaRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -49,15 +51,17 @@ const ChatArea = ({ onSendMessage, isLoading = false, thinkingSince, thinkingTas
     event.preventDefault();
     const message = input.trim();
     const images = selectedImages;
+    const file = selectedFile;
 
-    if ((message || images.length > 0) && !isLoading) {
+    if ((message || images.length > 0 || file) && !isLoading) {
       setInput('');
       setSelectedImages([]);
       setImagePreviewUrls([]);
+      setSelectedFile(null);
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';
       }
-      await onSendMessage(message, images, selectedAgent);
+      await onSendMessage(message, images, selectedAgent, file);
     }
   };
 
@@ -82,10 +86,24 @@ const ChatArea = ({ onSendMessage, isLoading = false, thinkingSince, thinkingTas
 
   const handleFileChange = (event) => {
     const file = event.target.files?.[0];
-    if (file) {
-      console.log('File selected:', file.name);
-      // You can add file processing logic here for PDFs, docs, etc.
+    event.target.value = '';
+    if (!file) return;
+
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    if (!['pdf', 'ppt', 'pptx'].includes(extension)) {
+      alert('Only PDF and PowerPoint files are supported.');
+      return;
     }
+    if (file.size > 20 * 1024 * 1024) {
+      alert('Files must be 20MB or smaller.');
+      return;
+    }
+
+    setSelectedImages([]);
+    imagePreviewUrls.forEach((url) => URL.revokeObjectURL(url));
+    setImagePreviewUrls([]);
+    setSelectedFile(file);
+    setSelectedAgent(extension === 'pdf' ? 'pdfRag' : 'auto');
   };
 
   const handleImageChange = (event) => {
@@ -109,6 +127,7 @@ const ChatArea = ({ onSendMessage, isLoading = false, thinkingSince, thinkingTas
     });
 
     if (validImages.length === 0) return;
+    setSelectedFile(null);
 
     // Create preview URLs
     const newPreviewUrls = validImages.map(file => URL.createObjectURL(file));
@@ -269,6 +288,22 @@ const ChatArea = ({ onSendMessage, isLoading = false, thinkingSince, thinkingTas
           </div>
 
           {/* Image Previews */}
+          {selectedFile && (
+            <div className="mb-3 flex items-center gap-2 rounded-lg border border-[#3f3f3f] bg-[#2a2a2a] px-3 py-2 text-sm text-[#ececf1]">
+              {selectedFile.name.toLowerCase().endsWith('.pdf')
+                ? <RiFilePdf2Line size={18} className="text-[#ef4444]" />
+                : <RiFilePpt2Line size={18} className="text-[#f97316]" />}
+              <span className="min-w-0 flex-1 truncate">{selectedFile.name}</span>
+              <button
+                type="button"
+                onClick={() => setSelectedFile(null)}
+                className="rounded p-1 text-[#8e8ea0] hover:bg-[#3f3f3f] hover:text-white"
+                aria-label="Remove PDF"
+              >
+                <RiCloseLine size={16} />
+              </button>
+            </div>
+          )}
           {imagePreviewUrls.length > 0 && (
             <div className="mb-3 flex flex-wrap gap-2">
               {imagePreviewUrls.map((url, index) => (
@@ -299,7 +334,7 @@ const ChatArea = ({ onSendMessage, isLoading = false, thinkingSince, thinkingTas
                 ref={fileInputRef}
                 onChange={handleFileChange}
                 className="hidden"
-                accept=".pdf,.doc,.docx,.txt"
+                accept="application/pdf,.pdf,.ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
               />
               
               <input
@@ -314,9 +349,10 @@ const ChatArea = ({ onSendMessage, isLoading = false, thinkingSince, thinkingTas
               <button
                 type="button"
                 onClick={handleFileUpload}
+                disabled={selectedImages.length > 0}
                 className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-[#ececf1] transition-all hover:bg-[#3f3f3f]"
                 aria-label="Attach file"
-                title="Upload PDF/Document"
+                title="Upload PDF or PowerPoint"
               >
                 <RiAttachment2 size={18} />
               </button>
@@ -324,6 +360,7 @@ const ChatArea = ({ onSendMessage, isLoading = false, thinkingSince, thinkingTas
               <button
                 type="button"
                 onClick={handleImageUpload}
+                disabled={Boolean(selectedFile)}
                 className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-[#ececf1] transition-all hover:bg-[#3f3f3f]"
                 aria-label="Upload image"
                 title="Upload Image"
@@ -341,6 +378,8 @@ const ChatArea = ({ onSendMessage, isLoading = false, thinkingSince, thinkingTas
                     ? 'Listening... Speak now' 
                     : selectedImages.length > 0 
                     ? `Describe the image${selectedImages.length > 1 ? 's' : ''}...` 
+                    : selectedFile
+                    ? `Ask about ${selectedFile.name}`
                     : `Message AgentX (${selectedAgentData.name})`
                 }
                 aria-label="Message AgentX"
@@ -366,7 +405,7 @@ const ChatArea = ({ onSendMessage, isLoading = false, thinkingSince, thinkingTas
 
               <button
                 type="submit"
-                disabled={(!input.trim() && selectedImages.length === 0) || isLoading}
+                disabled={(!input.trim() && selectedImages.length === 0 && !selectedFile) || isLoading}
                 className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[#19c37d] text-white shadow-md transition-all hover:bg-[#17b071] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#19c37d]"
                 aria-label="Send message"
               >
