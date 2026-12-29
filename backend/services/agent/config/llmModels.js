@@ -27,7 +27,7 @@ const getGemini = () => {
 const getGrok = () => {
     if (!grok) {
         grok = new ChatOpenRouter({
-            model: "x-ai/grok-4",
+            model: "x-ai/grok-4.3",
             temperature: 0.3,
             maxTokens: 2500,
         });
